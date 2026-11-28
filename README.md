@@ -10,17 +10,15 @@ Pour l'avoir en ligne : **Settings → Pages → Source : Deploy from a branch �
 
 ## Fonctionnalités
 
-- 14 scènes : portrait, paysage, rue, sport, enfants et animaux, oiseaux, macro, architecture, ville la nuit, pose longue, Voie lactée, concert, coucher de soleil, intérieur.
-- Niveaux de lumière types (de la neige au soleil jusqu'au ciel étoilé) avec réglage fin en IL.
-- Objectifs XF/XC courants, ou objectif personnalisé.
-- Molettes ISO, vitesse et correction, bague de diaphragme, et instructions pas à pas pour le X-T5.
-- Fiche de réglages : AF, rafale, simulation de film, plage dynamique, balance des blancs, mesure, type d'obturateur.
-- Réglage manuel avec posemètre, compensation automatique par les ISO.
-- Profondeur de champ et distance hyperfocale.
-- Préréglages enregistrés dans le navigateur.
+- Interface épurée en noir et blanc, une seule colonne, pensée pour le téléphone.
+- Quatre valeurs en grand : ouverture, vitesse, ISO, focale.
+- 11 scènes : portrait, paysage, rue, sport, enfants, oiseaux, macro, nuit, concert, pose longue, étoiles.
+- 10 lumières types, objectifs XF/XC courants, main levée ou trépied.
+- Instructions molette par molette pour le X-T5.
+- Détails repliés : mise au point, simulation de film, plage dynamique, balance des blancs, conseils.
 
 ## Limites
 
 - L'application ne pilote pas l'appareil : réglez les molettes en suivant les indications. Pour déclencher à distance, utilisez l'application Fujifilm XApp.
 - Les valeurs partent de niveaux de lumière types, pas d'une mesure réelle : vérifiez l'histogramme et ajustez avec la molette de correction.
-- Hypothèses de calcul : capteur APS-C (×1,5), cercle de confusion 0,02 mm, ISO de base 125, limite à main levée prudente (3 IL de marge grâce à la stabilisation).
+- Hypothèses de calcul : capteur APS-C (×1,5), ISO de base 125, limite à main levée prudente (3 IL de marge grâce à la stabilisation).
