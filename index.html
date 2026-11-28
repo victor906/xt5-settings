@@ -225,7 +225,7 @@ function solve(){
 /* ---------- Dessin de l'appareil ---------- */
 const svg=$('#svg');
 const mk=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
-const C={body:'#0d0d0d',edge:'#3a3a3a',dial:'#161616',dial2:'#0a0a0a',lab:'#7d7d7d',on:'#ffffff'};
+const C={body:'#0d0d0d',edge:'#ffffff',dial:'#161616',dial2:'#0a0a0a',lab:'#7d7d7d',on:'#ffffff'};
 
 const DIALS={
   iso:{cx:80,cy:188,r:57,labels:ISO_L,step:27,fs:8.5,name:'ISO'},
@@ -244,22 +244,22 @@ function drawCamera(){
   mk('rect',{width:4,height:4,fill:'#141414'},pat);mk('rect',{width:1.6,height:4,fill:'#262626'},pat);
   for(const k in STRIPS){const s=STRIPS[k];const cp=mk('clipPath',{id:'cp-'+k},defs);mk('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:2},cp)}
   /* objectif */
-  mk('rect',{x:122,y:8,width:120,height:110,rx:6,fill:'#0b0b0b',stroke:C.edge,'stroke-width':1},svg);
-  mk('rect',{x:118,y:6,width:128,height:8,rx:3,fill:'#111',stroke:C.edge,'stroke-width':1},svg);
+  mk('rect',{x:122,y:8,width:120,height:110,rx:6,fill:'#0b0b0b',stroke:C.edge,'stroke-width':1.8},svg);
+  mk('rect',{x:118,y:6,width:128,height:8,rx:3,fill:'#111',stroke:C.edge,'stroke-width':1.8},svg);
   /* boîtier */
-  mk('path',{d:'M14 120 H386 Q394 120 394 128 V244 Q394 254 384 254 H222 V264 Q222 272 214 272 H150 Q142 272 142 264 V254 H18 Q8 254 8 244 V128 Q8 120 14 120 Z',fill:C.body,stroke:C.edge,'stroke-width':1.2},svg);
+  mk('path',{d:'M14 120 H386 Q394 120 394 128 V244 Q394 254 384 254 H222 V264 Q222 272 214 272 H150 Q142 272 142 264 V254 H18 Q8 254 8 244 V128 Q8 120 14 120 Z',fill:C.body,stroke:C.edge,'stroke-width':2.2},svg);
   /* bosse du viseur */
-  mk('path',{d:'M154 116 H210 Q218 116 219 124 L222 254 H142 L145 124 Q146 116 154 116 Z',fill:'#101010',stroke:C.edge,'stroke-width':1},svg);
-  mk('rect',{x:158,y:132,width:48,height:22,rx:3,fill:'#0a0a0a',stroke:'#2a2a2a'},svg);
+  mk('path',{d:'M154 116 H210 Q218 116 219 124 L222 254 H142 L145 124 Q146 116 154 116 Z',fill:'#101010',stroke:C.edge,'stroke-width':1.8},svg);
+  mk('rect',{x:158,y:132,width:48,height:22,rx:3,fill:'#0a0a0a',stroke:'#fff','stroke-width':1.2},svg);
   mk('text',{x:182,y:147,'text-anchor':'middle','font-size':8,'letter-spacing':2,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif'},svg).textContent='X-T5';
   /* œilleton */
-  mk('rect',{x:150,y:254,width:64,height:20,rx:5,fill:'#070707',stroke:'#2a2a2a'},svg);
+  mk('rect',{x:150,y:254,width:64,height:20,rx:5,fill:'#070707',stroke:'#fff','stroke-width':1.6},svg);
   /* déclencheur */
-  mk('circle',{cx:350,cy:140,r:9,fill:'#1a1a1a',stroke:'#4a4a4a'},svg);
+  mk('circle',{cx:350,cy:140,r:9,fill:'#1a1a1a',stroke:'#fff','stroke-width':1.6},svg);
   mk('circle',{cx:350,cy:140,r:5,fill:'#262626'},svg);
   /* molette arrière */
   const rd=mk('g',{id:'rearDial'},svg);
-  mk('rect',{x:332,y:252,width:44,height:9,rx:2,fill:'url(#rib)',stroke:'#3a3a3a'},rd);
+  mk('rect',{x:332,y:252,width:44,height:9,rx:2,fill:'url(#rib)',stroke:'#fff','stroke-width':1.4},rd);
   mk('text',{x:354,y:272,'text-anchor':'middle','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},rd).textContent='MOLETTE ARR.';
   for(const k in DIALS)drawDial(k);
   for(const k in STRIPS)drawStrip(k);
@@ -272,9 +272,9 @@ function drawDial(k){
   const d=DIALS[k];
   mk('circle',{cx:d.cx,cy:d.cy,r:d.r+2,fill:'#050505'},svg);
   const g=mk('g',{class:'rot',style:`transform-origin:${d.cx}px ${d.cy}px`},svg);
-  mk('circle',{cx:d.cx,cy:d.cy,r:d.r,fill:C.dial,stroke:'#333','stroke-width':1},g);
-  for(let a=0;a<360;a+=5)mk('line',{x1:d.cx,y1:d.cy+d.r-.5,x2:d.cx,y2:d.cy+d.r-3.5,stroke:'#2e2e2e','stroke-width':1.2,transform:`rotate(${a} ${d.cx} ${d.cy})`},g);
-  mk('circle',{cx:d.cx,cy:d.cy,r:d.r*.42,fill:C.dial2,stroke:'#2a2a2a'},g);
+  mk('circle',{cx:d.cx,cy:d.cy,r:d.r,fill:C.dial,stroke:'#fff','stroke-width':1.8},g);
+  for(let a=0;a<360;a+=5)mk('line',{x1:d.cx,y1:d.cy+d.r-.5,x2:d.cx,y2:d.cy+d.r-3.5,stroke:'#5a5a5a','stroke-width':1.2,transform:`rotate(${a} ${d.cx} ${d.cy})`},g);
+  mk('circle',{cx:d.cx,cy:d.cy,r:d.r*.42,fill:C.dial2,stroke:'#fff','stroke-width':1.2},g);
   d.texts=d.labels.map((l,i)=>{const t=mk('text',{x:d.cx,y:d.cy+d.r-6,'text-anchor':'middle','font-size':d.fs,'font-family':'Inter,system-ui,sans-serif','font-weight':500,fill:C.lab,transform:`rotate(${i*d.step} ${d.cx} ${d.cy})`},g);t.textContent=l;return t});
   d.dot=mk('circle',{cx:d.cx,cy:d.cy+d.r-d.fs-9,r:1.4,fill:'#fff'},g);
   d.g=g;
@@ -284,7 +284,7 @@ function drawDial(k){
 }
 function drawStrip(k){
   const s=STRIPS[k];
-  mk('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:2,fill:'url(#rib)',stroke:'#333'},svg);
+  mk('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:2,fill:'url(#rib)',stroke:'#fff','stroke-width':1.6},svg);
   const clip=mk('g',{'clip-path':`url(#cp-${k})`},svg);
   s.g=mk('g',{class:'slide'},clip);
   mk('path',{d:`M${s.x+s.w/2-3} ${s.y-1} L${s.x+s.w/2+3} ${s.y-1} L${s.x+s.w/2} ${s.y+3} Z`,fill:'#fff'},svg);
