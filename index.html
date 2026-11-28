@@ -233,8 +233,8 @@ const DIALS={
   ev:{cx:364,cy:206,r:25,labels:EV_L,step:22,fs:6.5,name:'±'},
 };
 const STRIPS={
-  ap:{x:127,y:22,w:110,h:28,iw:30},
-  zoom:{x:127,y:62,w:110,h:28,iw:30},
+  zoom:{x:127,y:22,w:110,h:28,iw:30,dir:-1},
+  ap:{x:127,y:62,w:110,h:28,iw:30,dir:1},
 };
 
 function drawCamera(){
@@ -264,8 +264,8 @@ function drawCamera(){
   for(const k in DIALS)drawDial(k);
   for(const k in STRIPS)drawStrip(k);
   /* légendes */
-  mk('text',{x:118,y:30,'text-anchor':'end','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},svg).textContent='DIAPH.';
-  mk('text',{x:118,y:72,'text-anchor':'end','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},svg).textContent='ZOOM';
+  mk('text',{x:118,y:72,'text-anchor':'end','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},svg).textContent='DIAPH.';
+  mk('text',{x:118,y:30,'text-anchor':'end','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},svg).textContent='ZOOM';
   mk('text',{id:'tval',x:278,y:270,'text-anchor':'middle','font-size':9,fill:'#fff','font-family':'Inter,system-ui,sans-serif'},svg);
 }
 function drawDial(k){
@@ -291,7 +291,7 @@ function drawStrip(k){
 }
 function fillStrip(k,labels,minIdx){
   const s=STRIPS[k];s.g.innerHTML='';s.labels=labels;
-  s.texts=labels.map((l,i)=>{const t=mk('text',{x:s.x+s.w/2+i*s.iw,y:s.y+s.h/2+3.5,'text-anchor':'middle','font-size':10,'font-family':'Inter,system-ui,sans-serif','font-weight':500,fill:C.lab},s.g);t.textContent=l;return t});
+  s.texts=labels.map((l,i)=>{const t=mk('text',{x:s.x+s.w/2+i*s.iw*s.dir,y:s.y+s.h/2+3.5,'text-anchor':'middle','font-size':10,'font-family':'Inter,system-ui,sans-serif','font-weight':500,fill:C.lab},s.g);t.textContent=l;return t});
   s.dot=mk('circle',{cx:0,cy:s.y+s.h-4,r:1.4,fill:'#fff'},s.g);
   s.min=minIdx||0;
 }
@@ -301,9 +301,9 @@ function setDial(k,i,ri){
   d.dot.setAttribute('transform',`rotate(${ri*d.step} ${d.cx} ${d.cy})`);
 }
 function setStrip(k,i,ri){
-  const s=STRIPS[k];s.g.style.transform=`translate(${-i*s.iw}px,0)`;
+  const s=STRIPS[k];s.g.style.transform=`translate(${-i*s.iw*s.dir}px,0)`;
   s.texts.forEach((t,j)=>{t.setAttribute('fill',j===i?C.on:j<s.min?'#333':C.lab);t.setAttribute('font-weight',j===i?700:500)});
-  s.dot.setAttribute('cx',s.x+s.w/2+ri*s.iw);
+  s.dot.setAttribute('cx',s.x+s.w/2+ri*s.iw*s.dir);
 }
 
 /* ---------- Zones tactiles ---------- */
@@ -315,11 +315,11 @@ function hit(key,box,label,round){
   let drag=null;
   el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);drag={x:e.clientX,start:get(key),moved:false};cam.classList.add('dragging')});
   el.addEventListener('pointermove',e=>{if(!drag)return;const sc=svg.clientWidth/400;const dx=(e.clientX-drag.x)/sc;if(Math.abs(dx)>4)drag.moved=true;
-    const stepPx=round?14:STRIPS[key].iw;const n=Math.round(dx/stepPx)*(round?1:-1);set(key,drag.start+n)});
+    const stepPx=round?14:STRIPS[key].iw;const n=Math.round(dx/stepPx)*(round?1:-(STRIPS[key].dir||1));set(key,drag.start+n)});
   const end=e=>{if(!drag)return;cam.classList.remove('dragging');
     if(!drag.moved&&key!=='rear'){const r=svg.getBoundingClientRect(),sc=r.width/400,x=(e.clientX-r.left)/sc,y=(e.clientY-r.top)/sc;
       if(round){const d=DIALS[key];const a=Math.atan2(-(x-d.cx),y-d.cy)*180/Math.PI;set(key,get(key)+Math.round(a/d.step))}
-      else{const s=STRIPS[key];set(key,get(key)+Math.round((x-(s.x+s.w/2))/s.iw))}}
+      else{const s=STRIPS[key];set(key,get(key)+Math.round((x-(s.x+s.w/2))/s.iw)*s.dir)}}
     drag=null};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{drag=null;cam.classList.remove('dragging')});
   el.addEventListener('wheel',e=>{e.preventDefault();set(key,get(key)+(e.deltaY>0?1:-1))},{passive:false});
