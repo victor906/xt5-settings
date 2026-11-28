@@ -13,9 +13,9 @@
 </head>
 <body>
 <style>
-/* Une colonne étroite : valeurs en tête (collantes), choix en dessous, détails repliés. Noir et blanc assumé, un seul thème. */
+/* Une colonne : l'appareil vu de dessus (molettes manipulables), lecture des valeurs + posemètre, puis les choix. Noir et blanc, un seul thème. */
 :root{
-  --bg:#000; --fg:#fff; --dim:#8c8c8c; --line:#262626; --soft:#141414;
+  --bg:#000; --fg:#fff; --dim:#8a8a8a; --line:#262626;
   --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:dark;
 }
@@ -23,109 +23,115 @@
 [hidden]{display:none!important}
 html,body{background:var(--bg);color:var(--fg)}
 body{font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.wrap{max-width:560px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-block:0 64px}
-.brand{font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);padding-block:22px 0}
+.wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.brand{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);padding-block:20px 6px}
 
-.result{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-block:14px 18px;border-bottom:1px solid var(--line)}
-.vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
-.v small{display:block;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
-.v b{display:block;font-weight:300;font-size:clamp(2.2rem,11vw,3.4rem);line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.v span{display:block;font-size:.78rem;color:var(--dim);min-height:1.2em}
-.warn{margin-top:12px;font-size:.84rem;border:1px solid var(--fg);padding:7px 10px}
+.cam{position:relative;user-select:none;-webkit-user-select:none}
+.cam svg{display:block;width:100%;height:auto}
+.hit{position:absolute;touch-action:none;cursor:grab;border-radius:50%}
+.hit.strip{border-radius:4px}
+.hit:active{cursor:grabbing}
+.hit:focus-visible{outline:1.5px solid var(--fg);outline-offset:2px}
+.rot,.slide{transform-box:view-box;transition:transform .32s cubic-bezier(.3,.7,.2,1)}
+.dragging .rot,.dragging .slide{transition-duration:.12s}
+@media (prefers-reduced-motion:reduce){.rot,.slide{transition:none}}
+.hint{font-size:.78rem;color:var(--dim);text-align:center;margin:6px 0 0}
+
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.read div{min-width:0}
+.read small{display:block;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.read b{display:block;font-weight:300;font-size:clamp(1.15rem,5.2vw,2rem);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.meter{margin-top:16px}
+.scale{position:relative;height:30px}
+.scale i{position:absolute;bottom:0;width:1px;background:var(--dim);transform:translateX(-50%)}
+.scale span{position:absolute;top:0;font-size:.68rem;color:var(--dim);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.scale .needle{position:absolute;bottom:0;width:3px;height:18px;background:var(--fg);transform:translateX(-50%);transition:left .3s}
+.mline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:.84rem}
+.flags{font-size:.82rem;color:var(--fg);margin-top:8px;min-height:1.3em}
+.btn{appearance:none;font:inherit;font-size:.82rem;background:var(--fg);color:var(--bg);border:1px solid var(--fg);border-radius:0;padding:6px 12px;cursor:pointer}
 
 section{padding-block:22px 0}
-h2{font-size:.68rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+h2{font-size:.66rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
-.opt{appearance:none;font:inherit;font-size:.9rem;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:0;padding:7px 12px;cursor:pointer}
+.opt{appearance:none;font:inherit;font-size:.88rem;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:0;padding:6px 11px;cursor:pointer}
 .opt:hover{border-color:var(--dim)}
 .opt[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 select{appearance:none;width:100%;font:inherit;font-size:.9rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:0;padding:9px 12px;
   background-image:linear-gradient(45deg,transparent 50%,var(--fg) 50%),linear-gradient(135deg,var(--fg) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-
-ol{margin:0;padding-left:1.2em;font-size:.9rem}
-ol li+li{margin-top:6px}
-ol li::marker{color:var(--dim)}
+.warn{margin-top:14px;font-size:.84rem;border:1px solid var(--fg);padding:7px 10px}
 details{border-top:1px solid var(--line);margin-top:26px;padding-top:14px}
-summary{cursor:pointer;font-size:.68rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);list-style:none}
+summary{cursor:pointer;font-size:.66rem;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);list-style:none}
 summary::-webkit-details-marker{display:none}
 summary::after{content:" +"}
 details[open] summary::after{content:" −"}
 dl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:6px 12px;margin:14px 0 0;font-size:.88rem}
-dt{color:var(--dim)}
-dd{margin:0}
-.tips{margin:14px 0 0;padding-left:1.1em;font-size:.88rem;color:var(--fg)}
-.tips li+li{margin-top:5px}
+dt{color:var(--dim)} dd{margin:0}
+ul.tips{margin:14px 0 0;padding-left:1.1em;font-size:.88rem}
+ul.tips li+li{margin-top:5px}
 footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 </style>
 
 <div class="wrap">
-  <div class="brand">Fujifilm X-T5 · Réglages</div>
+  <div class="brand">X-T5 · Réglages</div>
 
-  <div class="result" aria-live="polite">
-    <div class="vals">
-      <div class="v"><small>Ouverture</small><b id="vN">f/2,8</b><span id="hN"></span></div>
-      <div class="v"><small>Vitesse</small><b id="vT">1/250</b><span id="hT"></span></div>
-      <div class="v"><small>ISO</small><b id="vI">400</b><span id="hI"></span></div>
-      <div class="v"><small>Focale</small><b id="vF">35</b><span id="hF"></span></div>
-    </div>
-    <div class="warn" id="warn" hidden></div>
+  <div class="cam" id="cam">
+    <svg id="svg" viewBox="0 0 400 282" aria-label="Dessus de l'appareil vu d'en haut"></svg>
   </div>
+  <p class="hint">Glissez sur une molette pour la tourner, ou touchez une valeur.</p>
 
-  <section>
-    <h2>Scène</h2>
-    <div class="opts" id="scenes"></div>
-  </section>
-  <section>
-    <h2>Lumière</h2>
-    <div class="opts" id="lights"></div>
-  </section>
-  <section>
-    <h2>Objectif</h2>
-    <select id="lens" aria-label="Objectif"></select>
-  </section>
-  <section>
-    <h2>Tenue</h2>
+  <div class="read" aria-live="polite">
+    <div><small>Ouverture</small><b id="rN"></b></div>
+    <div><small>Vitesse</small><b id="rT"></b></div>
+    <div><small>ISO</small><b id="rI"></b></div>
+    <div><small>Focale</small><b id="rF"></b></div>
+  </div>
+  <div class="meter">
+    <div class="scale" id="scale"></div>
+    <div class="mline"><span id="mtxt"></span><button class="btn" type="button" id="reset" hidden>Réglages conseillés</button></div>
+    <div class="flags" id="flags"></div>
+  </div>
+  <div class="warn" id="warn" hidden></div>
+
+  <section><h2>Scène</h2><div class="opts" id="scenes"></div></section>
+  <section><h2>Lumière</h2><div class="opts" id="lights"></div></section>
+  <section><h2>Objectif</h2><select id="lens" aria-label="Objectif"></select></section>
+  <section><h2>Tenue</h2>
     <div class="opts" id="support">
       <button type="button" class="opt" data-v="hand">Main levée</button>
       <button type="button" class="opt" data-v="tripod">Trépied</button>
     </div>
   </section>
 
-  <section>
-    <h2>Sur l'appareil</h2>
-    <ol id="steps"></ol>
-  </section>
-
-  <details id="more">
+  <details>
     <summary>Détails</summary>
     <dl id="sheet"></dl>
     <ul class="tips" id="tips"></ul>
   </details>
 
-  <footer>Valeurs de départ pour une lumière type. Vérifiez l'histogramme et corrigez avec la molette d'exposition.</footer>
+  <footer>Valeurs de départ pour une lumière type. Vérifiez l'histogramme sur l'appareil et ajustez.</footer>
 </div>
 
 <script>
 (()=>{
-const $=s=>document.querySelector(s), log2=Math.log2;
+const $=s=>document.querySelector(s), log2=Math.log2, NS='http://www.w3.org/2000/svg';
 
+/* ---------- Données ---------- */
 const LIGHTS=[
   {id:'sun',name:'Soleil',ev:15},{id:'haze',name:'Voilé',ev:14},{id:'cloud',name:'Nuageux',ev:13},
   {id:'shade',name:'Ombre',ev:12},{id:'golden',name:'Coucher',ev:11},{id:'inbright',name:'Intérieur clair',ev:8},
   {id:'stage',name:'Spectacle',ev:7},{id:'indoor',name:'Intérieur soir',ev:6},{id:'night',name:'Nuit en ville',ev:4},
   {id:'stars',name:'Étoiles',ev:-6.5}];
 const LENSES=[
-  ['xf18-55','XF 18-55 f/2.8-4',18,55,2.8,4,1],['xf16-80','XF 16-80 f/4',16,80,4,4,1],['xf16-50','XF 16-50 f/2.8-4.8',16,50,2.8,4.8,1],
-  ['xf16-55','XF 16-55 f/2.8',16,55,2.8,2.8,1],['xc15-45','XC 15-45 f/3.5-5.6',15,45,3.5,5.6,0],['xf10-24','XF 10-24 f/4',10,24,4,4,1],
-  ['xf70-300','XF 70-300 f/4-5.6',70,300,4,5.6,1],['xf100-400','XF 100-400 f/4.5-5.6',100,400,4.5,5.6,1],['xf150-600','XF 150-600 f/5.6-8',150,600,5.6,8,1],
-  ['xf16','XF 16 f/2.8',16,16,2.8,2.8,1],['xf23','XF 23 f/2',23,23,2,2,1],['xf27','XF 27 f/2.8',27,27,2.8,2.8,1],['xf33','XF 33 f/1.4',33,33,1.4,1.4,1],
-  ['xf35','XF 35 f/1.4',35,35,1.4,1.4,1],['xf35f2','XF 35 f/2',35,35,2,2,1],['xf56','XF 56 f/1.2',56,56,1.2,1.2,1],['xf90','XF 90 f/2',90,90,2,2,1],
-  ['xf80m','XF 80 f/2.8 Macro',80,80,2.8,2.8,1]
-].map(([id,name,min,max,fw,ft,ring])=>({id,name,min,max,fw,ft,ring:!!ring}));
+  ['xf18-55','XF 18-55 f/2.8-4',18,55,2.8,4],['xf16-80','XF 16-80 f/4',16,80,4,4],['xf16-50','XF 16-50 f/2.8-4.8',16,50,2.8,4.8],
+  ['xf16-55','XF 16-55 f/2.8',16,55,2.8,2.8],['xf10-24','XF 10-24 f/4',10,24,4,4],
+  ['xf70-300','XF 70-300 f/4-5.6',70,300,4,5.6],['xf100-400','XF 100-400 f/4.5-5.6',100,400,4.5,5.6],['xf150-600','XF 150-600 f/5.6-8',150,600,5.6,8],
+  ['xf16','XF 16 f/2.8',16,16,2.8,2.8],['xf23','XF 23 f/2',23,23,2,2],['xf27','XF 27 f/2.8',27,27,2.8,2.8],['xf33','XF 33 f/1.4',33,33,1.4,1.4],
+  ['xf35','XF 35 f/1.4',35,35,1.4,1.4],['xf35f2','XF 35 f/2',35,35,2,2],['xf56','XF 56 f/1.2',56,56,1.2,1.2],['xf90','XF 90 f/2',90,90,2,2],
+  ['xf80m','XF 80 f/2.8 Macro',80,80,2.8,2.8]
+].map(([id,name,min,max,fw,ft])=>({id,name,min,max,fw,ft}));
 const SCENES=[
-  {id:'portrait',name:'Portrait',eq:85,N:2,motion:250,comp:0.3,light:'shade',keepAp:1,af:'AF-C · détection des yeux',film:'Astia',dr:200,wb:'Auto',
+  {id:'portrait',name:'Portrait',eq:85,N:2,motion:250,comp:0.33,light:'shade',keepAp:1,af:'AF-C · détection des yeux',film:'Astia',dr:200,wb:'Auto',
    tips:['Mise au point sur l\'œil le plus proche.','Éloignez le sujet du fond pour plus de flou.']},
   {id:'landscape',name:'Paysage',eq:24,N:8,comp:0,light:'haze',af:'AF-S · point unique',film:'Velvia',dr:400,wb:'Lumière du jour',
    tips:['Faites le point au tiers de la scène.','Gardez l\'horizon droit avec le niveau électronique.']},
@@ -137,99 +143,274 @@ const SCENES=[
    tips:['Mettez-vous à leur hauteur.']},
   {id:'birds',name:'Oiseaux',eq:600,N:'max',motion:2000,comp:0,light:'cloud',keepAp:1,isoCap:6400,af:'AF-C · détection oiseaux',film:'Provia',dr:100,wb:'Auto',
    tips:['Oiseau posé : 1/500 suffit.']},
-  {id:'macro',name:'Macro',eq:120,N:8,motion:200,comp:0,light:'shade',af:'M · focus peaking',film:'Provia',dr:100,wb:'Auto',
+  {id:'macro',name:'Macro',eq:120,N:8,motion:250,comp:0,light:'shade',af:'M · focus peaking',film:'Provia',dr:100,wb:'Auto',
    tips:['Avancez le boîtier plutôt que la bague de mise au point.']},
-  {id:'night',name:'Nuit',eq:35,N:'max',comp:-0.3,light:'night',keepAp:1,isoCap:6400,af:'AF-S · point unique',film:'Classic Neg.',dr:200,wb:'Auto',
+  {id:'night',name:'Nuit',eq:35,N:'max',comp:-0.33,light:'night',keepAp:1,isoCap:6400,af:'AF-S · point unique',film:'Classic Neg.',dr:200,wb:'Auto',
    tips:['Appuyez-vous contre un mur pour gagner en stabilité.']},
-  {id:'concert',name:'Concert',eq:85,N:'max',motion:250,comp:-0.7,light:'stage',keepAp:1,isoCap:12800,af:'AF-C · détection visage',film:'Acros',dr:200,wb:'Auto',
+  {id:'concert',name:'Concert',eq:85,N:'max',motion:250,comp:-0.67,light:'stage',keepAp:1,isoCap:12800,af:'AF-C · détection visage',film:'Acros',dr:200,wb:'Auto',
    tips:['Mesure spot : les projecteurs trompent la mesure.']},
   {id:'longexp',name:'Pose longue',eq:24,N:11,comp:0,light:'cloud',longExp:2,af:'AF-S puis M',film:'Acros',dr:100,wb:'Lumière du jour',
    tips:['Faites le point avant de visser le filtre ND.','Retardateur 2 s.']},
   {id:'astro',name:'Étoiles',eq:24,N:'max',comp:0,light:'stars',keepAp:1,isoCap:6400,af:'M · infini, loupe sur une étoile',film:'Provia',dr:100,wb:'3900 K',
    tips:['Règle des 300 : 300 ÷ focale équivalente = pose maximale.','Retardateur 2 s.']},
 ];
+
+/* Molettes */
+const ISO_V=[125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,12800];
+const ISO_L=ISO_V.map(v=>v===12800?'H':String(v));
+const SH_V=[null,1,1/2,1/4,1/8,1/15,1/30,1/60,1/125,1/250,1/500,1/1000,1/2000,1/4000];
+const SH_L=['T','1"','2','4','8','15','30','60','125','250','500','1000','2000','4000'];
+const EV_V=[];for(let i=-9;i<=9;i++)EV_V.push(i/3);
+const EV_L=EV_V.map((v,i)=>i%3?'·':v===0?'0':(v>0?'+':'−')+Math.abs(v));
 const APS=[1,1.1,1.2,1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.6,4,4.5,5,5.6,6.4,7.1,8,9,10,11,13,14,16,18,20,22];
-const ISOS=[125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800];
+const FOCALS=[8,10,12,14,16,18,23,27,35,50,55,70,80,100,135,150,200,250,300,400,500,600];
 const fastD=[32000,25000,20000,16000,12800,10000,8000,6400,5000,4000,3200,2500,2000,1600,1250,1000,800,640,500,400,320,250,200,160,125,100,80,60,50,40,30,25,20,15,13,10,8,6,5,4,3,2.5,2,1.6,1.3];
 const slowS=[1,1.3,1.6,2,2.5,3,4,5,6,8,10,13,15,20,25,30,60,120,240];
-const SHS=[...fastD.map(d=>({t:1/d,l:'1/'+String(d).replace('.',',')})),...slowS.map(s=>({t:s,l:String(s).replace('.',',')+'"'}))];
-const DIAL=[1,2,4,8,15,30,60,125,250,500,1000,2000,4000];
-const near=(arr,v,g=x=>x)=>{let b=0,bd=1e9;arr.forEach((x,i)=>{const d=Math.abs(log2(g(x)/v));if(d<bd){bd=d;b=i}});return b};
+const TV=[...fastD.map(d=>({t:1/d,l:'1/'+String(d).replace('.',',')})),...slowS.map(s=>({t:s,l:String(s).replace('.',',')+' s'}))];
+
+const near=(arr,v,g=x=>x)=>{let b=0,bd=1e9;arr.forEach((x,i)=>{if(x==null)return;const d=Math.abs(log2(g(x)/v));if(d<bd){bd=d;b=i}});return b};
 const fN=n=>'f/'+String(n).replace('.',',');
-const fC=c=>{if(Math.abs(c)<.05)return '0';const a=Math.abs(c),w=Math.floor(a+1e-6),r=Math.round((a-w)*3);return (c>0?'+':'−')+(w||'')+(r===1?'⅓':r===2?'⅔':'')};
+const fT=t=>t>=1?String(Math.round(t*10)/10).replace('.',',')+' s':'1/'+Math.round(1/t);
+const fC=c=>{if(Math.abs(c)<.05)return '0';const a=Math.abs(c),w=Math.floor(a+.01),r=Math.round((a-w)*3);return (c>0?'+':'−')+(w||'')+(r===1?'⅓':r===2?'⅔':'')};
 
+/* ---------- État ---------- */
 let st={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand'};
-try{const s=JSON.parse(localStorage.getItem('xt5-simple')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('xt5-top')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
+let cur=null, rec=null;
 
+const scene=()=>SCENES.find(s=>s.id===st.scene)||SCENES[0];
+const lens=()=>LENSES.find(l=>l.id===st.lens)||LENSES[0];
+const lightEV=()=>(LIGHTS.find(l=>l.id===st.light)||LIGHTS[0]).ev;
+const focals=L=>L.min===L.max?[L.min]:[...new Set([L.min,...FOCALS.filter(f=>f>L.min&&f<L.max),L.max])];
+const maxAp=(L,f)=>L.min===L.max?L.fw:L.fw*Math.pow(L.ft/L.fw,(f-L.min)/(L.max-L.min));
+const apMinIdx=(L,f)=>APS.findIndex(a=>a>=maxAp(L,f)*.97);
+
+/* ---------- Recommandation ---------- */
 function solve(){
-  const sc=SCENES.find(s=>s.id===st.scene)||SCENES[0], L=LENSES.find(l=>l.id===st.lens)||LENSES[0];
-  const E=(LIGHTS.find(l=>l.id===st.light)||LIGHTS[0]).ev-sc.comp, P=Math.pow(2,E), warns=[];
-  let f=Math.round(Math.min(L.max,Math.max(L.min,sc.eq/1.5)));
-  const eq=f*1.5, Nmin=L.min===L.max?L.fw:L.fw*Math.pow(L.ft/L.fw,(f-L.min)/(L.max-L.min));
-  let N=sc.N==='max'?Nmin:Math.max(sc.N,Nmin), lim=Infinity;
+  const sc=scene(),L=lens(),P=Math.pow(2,lightEV()-sc.comp),warns=[];
+  const fl=focals(L);const fi=near(fl,Math.min(L.max,Math.max(L.min,sc.eq/1.5)));const f=fl[fi],eq=f*1.5;
+  const Nmin=maxAp(L,f);
+  let N=sc.N==='max'?Nmin:Math.max(sc.N,Nmin),lim=Infinity;
   if(sc.motion)lim=1/sc.motion;
   if(st.support==='hand')lim=Math.min(lim,8/eq);
   if(sc.id==='astro')lim=Math.min(lim,300/eq);
   if(!sc.longExp)lim=Math.min(lim,30);
-  let iso=125,t=N*N*100/(iso*P),nd=0,es=false;
+  let iso=125,t=N*N*100/(iso*P),nd=0;
   if(sc.longExp&&st.support==='tripod'){
     if(t<sc.longExp){const k=log2(sc.longExp/t);nd=k<=3.5?3:k<=6.5?6:10;t*=Math.pow(2,nd)}
   }else{
     if(t>lim){t=lim;iso=N*N*100/(t*P);const cap=sc.isoCap||3200;
-      if(iso>cap&&N>Nmin){N=Math.max(Nmin,Math.sqrt(cap*t*P/100));iso=N*N*100/(t*P)}
-      if(iso>12800){iso=12800;warns.push('Lumière insuffisante : trépied, flash ou source plus proche.')}}
-    if(t<1/4000){if(sc.keepAp)es=true;else{N=Math.min(22,Math.sqrt(125*P/400000));t=N*N*100/(125*P);if(t<1/4000)es=true}}
+      if(iso>cap&&N>Nmin){N=Math.max(Nmin,Math.sqrt(cap*t*P/100));iso=N*N*100/(t*P)}}
+    if(t<1/4000&&!sc.keepAp){N=Math.min(22,Math.sqrt(125*P/400000));t=N*N*100/(125*P)}
   }
   if((sc.longExp||sc.id==='astro')&&st.support!=='tripod')warns.push('Cette scène demande un trépied.');
   if(sc.eq/1.5>L.max*1.2)warns.push(`Objectif trop court : idéalement ${Math.round(sc.eq/1.5)} mm.`);
-  let Ni=near(APS,N);const Nmn=APS.findIndex(a=>a>=Nmin*.97);if(Ni<Nmn)Ni=Nmn;
-  return {sc,L,f,eq,N:APS[Ni],sh:SHS[near(SHS,t,x=>x.t)],iso:ISOS[near(ISOS,iso)],nd,es,warns};
+  let Ni=near(APS,N);const Nm=apMinIdx(L,f);if(Ni<Nm)Ni=Nm;N=APS[Ni];
+  const Pnd=P/Math.pow(2,nd);
+  /* vitesse : position entière de la molette si possible, sinon T */
+  let sh=0,tT=near(TV,t,x=>x.t);
+  if(t>=1/4000*.8&&t<=1.2){
+    sh=near(SH_V,t);
+    if(SH_V[sh]>lim*1.06&&sh<SH_V.length-1)sh++;
+    let is=N*N*100/(SH_V[sh]*Pnd);
+    while(is<112&&sh<SH_V.length-1){sh++;is=N*N*100/(SH_V[sh]*Pnd)}
+    iso=is;
+  }else{iso=N*N*100/(TV[tT].t*Pnd)}
+  if(iso>12800*1.2)warns.push('Lumière insuffisante : trépied, flash ou source plus proche.');
+  const ii=near(ISO_V,Math.min(12800,Math.max(125,iso)));
+  const ei=EV_V.findIndex(v=>Math.abs(v-sc.comp)<.1);
+  return {f,Ni,sh,tT,ii,ei:ei<0?9:ei,nd,warns};
 }
 
-function shutterHow(sh){
-  if(sh.t>1.01||sh.t<1/4000*.99)return `Molette des vitesses sur T, molette arrière jusqu'à ${sh.l}.`;
-  const d=DIAL[near(DIAL,1/sh.t)],k=Math.round(3*log2(1/(d*sh.t)));
-  return k?`Molette des vitesses sur ${d}, molette arrière ${Math.abs(k)} cran${Math.abs(k)>1?'s':''} vers ${k>0?'plus rapide':'plus lent'}.`:`Molette des vitesses sur ${d}.`;
+/* ---------- Dessin de l'appareil ---------- */
+const svg=$('#svg');
+const mk=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const C={body:'#0d0d0d',edge:'#3a3a3a',dial:'#161616',dial2:'#0a0a0a',lab:'#7d7d7d',on:'#ffffff'};
+
+const DIALS={
+  iso:{cx:80,cy:188,r:57,labels:ISO_L,step:27,fs:8.5,name:'ISO'},
+  sh:{cx:278,cy:188,r:55,labels:SH_L,step:32,fs:8.5,name:'VITESSE'},
+  ev:{cx:364,cy:206,r:25,labels:EV_L,step:22,fs:6.5,name:'±'},
+};
+const STRIPS={
+  ap:{x:127,y:22,w:110,h:28,iw:30},
+  zoom:{x:127,y:62,w:110,h:28,iw:30},
+};
+
+function drawCamera(){
+  svg.innerHTML='';
+  const defs=mk('defs',{},svg);
+  const pat=mk('pattern',{id:'rib',width:4,height:4,patternUnits:'userSpaceOnUse'},defs);
+  mk('rect',{width:4,height:4,fill:'#141414'},pat);mk('rect',{width:1.6,height:4,fill:'#262626'},pat);
+  for(const k in STRIPS){const s=STRIPS[k];const cp=mk('clipPath',{id:'cp-'+k},defs);mk('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:2},cp)}
+  /* objectif */
+  mk('rect',{x:122,y:8,width:120,height:110,rx:6,fill:'#0b0b0b',stroke:C.edge,'stroke-width':1},svg);
+  mk('rect',{x:118,y:6,width:128,height:8,rx:3,fill:'#111',stroke:C.edge,'stroke-width':1},svg);
+  /* boîtier */
+  mk('path',{d:'M14 120 H386 Q394 120 394 128 V244 Q394 254 384 254 H222 V264 Q222 272 214 272 H150 Q142 272 142 264 V254 H18 Q8 254 8 244 V128 Q8 120 14 120 Z',fill:C.body,stroke:C.edge,'stroke-width':1.2},svg);
+  /* bosse du viseur */
+  mk('path',{d:'M154 116 H210 Q218 116 219 124 L222 254 H142 L145 124 Q146 116 154 116 Z',fill:'#101010',stroke:C.edge,'stroke-width':1},svg);
+  mk('rect',{x:158,y:132,width:48,height:22,rx:3,fill:'#0a0a0a',stroke:'#2a2a2a'},svg);
+  mk('text',{x:182,y:147,'text-anchor':'middle','font-size':8,'letter-spacing':2,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif'},svg).textContent='X-T5';
+  /* œilleton */
+  mk('rect',{x:150,y:254,width:64,height:20,rx:5,fill:'#070707',stroke:'#2a2a2a'},svg);
+  /* déclencheur */
+  mk('circle',{cx:350,cy:140,r:9,fill:'#1a1a1a',stroke:'#4a4a4a'},svg);
+  mk('circle',{cx:350,cy:140,r:5,fill:'#262626'},svg);
+  /* molette arrière */
+  const rd=mk('g',{id:'rearDial'},svg);
+  mk('rect',{x:332,y:252,width:44,height:9,rx:2,fill:'url(#rib)',stroke:'#3a3a3a'},rd);
+  mk('text',{x:354,y:272,'text-anchor':'middle','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},rd).textContent='MOLETTE ARR.';
+  for(const k in DIALS)drawDial(k);
+  for(const k in STRIPS)drawStrip(k);
+  /* légendes */
+  mk('text',{x:118,y:30,'text-anchor':'end','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},svg).textContent='DIAPH.';
+  mk('text',{x:118,y:72,'text-anchor':'end','font-size':6.5,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif','letter-spacing':1},svg).textContent='ZOOM';
+  mk('text',{id:'tval',x:278,y:270,'text-anchor':'middle','font-size':9,fill:'#fff','font-family':'Inter,system-ui,sans-serif'},svg);
+}
+function drawDial(k){
+  const d=DIALS[k];
+  mk('circle',{cx:d.cx,cy:d.cy,r:d.r+2,fill:'#050505'},svg);
+  const g=mk('g',{class:'rot',style:`transform-origin:${d.cx}px ${d.cy}px`},svg);
+  mk('circle',{cx:d.cx,cy:d.cy,r:d.r,fill:C.dial,stroke:'#333','stroke-width':1},g);
+  for(let a=0;a<360;a+=5)mk('line',{x1:d.cx,y1:d.cy+d.r-.5,x2:d.cx,y2:d.cy+d.r-3.5,stroke:'#2e2e2e','stroke-width':1.2,transform:`rotate(${a} ${d.cx} ${d.cy})`},g);
+  mk('circle',{cx:d.cx,cy:d.cy,r:d.r*.42,fill:C.dial2,stroke:'#2a2a2a'},g);
+  d.texts=d.labels.map((l,i)=>{const t=mk('text',{x:d.cx,y:d.cy+d.r-6,'text-anchor':'middle','font-size':d.fs,'font-family':'Inter,system-ui,sans-serif','font-weight':500,fill:C.lab,transform:`rotate(${i*d.step} ${d.cx} ${d.cy})`},g);t.textContent=l;return t});
+  d.dot=mk('circle',{cx:d.cx,cy:d.cy+d.r-d.fs-9,r:1.4,fill:'#fff'},g);
+  d.g=g;
+  /* repère fixe sur le boîtier */
+  mk('path',{d:`M${d.cx-3} ${d.cy+d.r+7} L${d.cx+3} ${d.cy+d.r+7} L${d.cx} ${d.cy+d.r+3} Z`,fill:'#fff'},svg);
+  if(k!=='ev')mk('text',{x:d.cx,y:d.cy-d.r*.42-4+d.r*.42+3,'text-anchor':'middle','font-size':6.5,'letter-spacing':1.2,fill:'#6a6a6a','font-family':'Inter,system-ui,sans-serif'},svg).textContent=d.name;
+}
+function drawStrip(k){
+  const s=STRIPS[k];
+  mk('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:2,fill:'url(#rib)',stroke:'#333'},svg);
+  const clip=mk('g',{'clip-path':`url(#cp-${k})`},svg);
+  s.g=mk('g',{class:'slide'},clip);
+  mk('path',{d:`M${s.x+s.w/2-3} ${s.y-1} L${s.x+s.w/2+3} ${s.y-1} L${s.x+s.w/2} ${s.y+3} Z`,fill:'#fff'},svg);
+}
+function fillStrip(k,labels,minIdx){
+  const s=STRIPS[k];s.g.innerHTML='';s.labels=labels;
+  s.texts=labels.map((l,i)=>{const t=mk('text',{x:s.x+s.w/2+i*s.iw,y:s.y+s.h/2+3.5,'text-anchor':'middle','font-size':10,'font-family':'Inter,system-ui,sans-serif','font-weight':500,fill:C.lab},s.g);t.textContent=l;return t});
+  s.dot=mk('circle',{cx:0,cy:s.y+s.h-4,r:1.4,fill:'#fff'},s.g);
+  s.min=minIdx||0;
+}
+function setDial(k,i,ri){
+  const d=DIALS[k];d.g.style.transform=`rotate(${-i*d.step}deg)`;
+  d.texts.forEach((t,j)=>{const g=Math.abs(j-i);t.setAttribute('fill',j===i?C.on:C.lab);t.setAttribute('font-weight',j===i?700:500);t.setAttribute('opacity',g===0?1:g<=2?.85:g<=4?.35:0)});
+  d.dot.setAttribute('transform',`rotate(${ri*d.step} ${d.cx} ${d.cy})`);
+}
+function setStrip(k,i,ri){
+  const s=STRIPS[k];s.g.style.transform=`translate(${-i*s.iw}px,0)`;
+  s.texts.forEach((t,j)=>{t.setAttribute('fill',j===i?C.on:j<s.min?'#333':C.lab);t.setAttribute('font-weight',j===i?700:500)});
+  s.dot.setAttribute('cx',s.x+s.w/2+ri*s.iw);
 }
 
-function render(){
-  const r=solve(),sc=r.sc;
+/* ---------- Zones tactiles ---------- */
+const cam=$('#cam');
+function hit(key,box,label,round){
+  const el=document.createElement('div');el.className='hit'+(round?'':' strip');el.tabIndex=0;el.setAttribute('role','slider');el.setAttribute('aria-label',label);
+  el.style.left=box.x/4+'%';el.style.top=box.y/2.82+'%';el.style.width=box.w/4+'%';el.style.height=box.h/2.82+'%';
+  cam.appendChild(el);
+  let drag=null;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);drag={x:e.clientX,start:get(key),moved:false};cam.classList.add('dragging')});
+  el.addEventListener('pointermove',e=>{if(!drag)return;const sc=svg.clientWidth/400;const dx=(e.clientX-drag.x)/sc;if(Math.abs(dx)>4)drag.moved=true;
+    const stepPx=round?14:STRIPS[key].iw;const n=Math.round(dx/stepPx)*(round?1:-1);set(key,drag.start+n)});
+  const end=e=>{if(!drag)return;cam.classList.remove('dragging');
+    if(!drag.moved&&key!=='rear'){const r=svg.getBoundingClientRect(),sc=r.width/400,x=(e.clientX-r.left)/sc,y=(e.clientY-r.top)/sc;
+      if(round){const d=DIALS[key];const a=Math.atan2(-(x-d.cx),y-d.cy)*180/Math.PI;set(key,get(key)+Math.round(a/d.step))}
+      else{const s=STRIPS[key];set(key,get(key)+Math.round((x-(s.x+s.w/2))/s.iw))}}
+    drag=null};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{drag=null;cam.classList.remove('dragging')});
+  el.addEventListener('wheel',e=>{e.preventDefault();set(key,get(key)+(e.deltaY>0?1:-1))},{passive:false});
+  el.addEventListener('keydown',e=>{const m={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(m){e.preventDefault();set(key,get(key)+m)}});
+  return el;
+}
+function hitRear(){
+  const el=hit('rear',{x:326,y:246,w:56,h:32},'Molette arrière (vitesse en position T)',false);
+  STRIPS.rear={iw:10};
+  return el;
+}
+
+/* get / set des commandes */
+function get(k){return {iso:cur.ii,sh:cur.sh,ev:cur.ei,ap:cur.Ni,zoom:focals(lens()).indexOf(cur.f),rear:cur.tT}[k]}
+function set(k,v){
+  const L=lens(),fl=focals(L);
+  if(k==='iso')cur.ii=clamp(v,0,ISO_V.length-1);
+  if(k==='sh')cur.sh=clamp(v,0,SH_V.length-1);
+  if(k==='ev')cur.ei=clamp(v,0,EV_V.length-1);
+  if(k==='ap')cur.Ni=clamp(v,apMinIdx(L,cur.f),APS.length-1);
+  if(k==='zoom'){cur.f=fl[clamp(v,0,fl.length-1)];cur.Ni=Math.max(cur.Ni,apMinIdx(L,cur.f))}
+  if(k==='rear'){if(cur.sh!==0)return;cur.tT=clamp(v,0,TV.length-1)}
+  paint();
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- Rendu ---------- */
+function paint(){
+  const sc=scene(),L=lens(),fl=focals(L);
+  setDial('iso',cur.ii,rec.ii);setDial('sh',cur.sh,rec.sh);setDial('ev',cur.ei,rec.ei);
+  const Nm=apMinIdx(L,cur.f);
+  STRIPS.ap.min=Nm;
+  setStrip('ap',cur.Ni,rec.Ni);setStrip('zoom',fl.indexOf(cur.f),fl.indexOf(rec.f));
+  const t=cur.sh===0?TV[cur.tT].t:SH_V[cur.sh],iso=ISO_V[cur.ii],N=APS[cur.Ni],comp=EV_V[cur.ei];
+  $('#tval').textContent=cur.sh===0?'T · '+TV[cur.tT].l:'';
+  $('#rN').textContent=fN(N);$('#rT').textContent=cur.sh===0?TV[cur.tT].l:fT(t);$('#rI').textContent=iso;$('#rF').textContent=cur.f+' mm';
+  /* posemètre : >0 = plus clair que la cible */
+  const target=lightEV()-comp-rec.nd;
+  const dev=target-(log2(N*N/t)-log2(iso/100));
+  const c=Math.max(-3.3,Math.min(3.3,dev));$('#needle').style.left=(50+c*15)+'%';
+  const ad=Math.abs(dev);
+  $('#mtxt').textContent=ad<.2?'Exposition juste':(dev>0?'Trop clair de ':'Trop sombre de ')+fC(ad).slice(1)+' IL';
+  const same=['f','Ni','sh','tT','ii','ei'].every(k=>k==='tT'&&cur.sh!==0?true:cur[k]===rec[k]);
+  $('#reset').hidden=same;
+  const eq=cur.f*1.5,fl2=[];
+  if(sc.motion&&t>1.06/sc.motion)fl2.push('Sujet en mouvement : vitesse trop lente');
+  if(st.support==='hand'&&t>8/eq*1.06)fl2.push('Risque de flou à main levée');
+  if(iso>6400)fl2.push('Bruit marqué');
+  if(t<1/4000)fl2.push('Obturateur électronique');
+  if(rec.nd)fl2.push(`Filtre ND${rec.nd===10?'1000':Math.pow(2,rec.nd)} vissé`);
+  if(N>=16)fl2.push('Diffraction au-delà de f/11');
+  $('#flags').textContent=fl2.join(' · ');
+  $('#rearDial').style.opacity=cur.sh===0?1:.45;
+}
+
+function apply(){
+  const sc=scene(),L=lens();
   document.querySelectorAll('#scenes .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.scene));
   document.querySelectorAll('#lights .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
   document.querySelectorAll('#support .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.support));
   $('#lens').value=st.lens;
-
-  $('#vN').textContent=fN(r.N); $('#hN').textContent=r.L.ring?'bague de l\'objectif':'molette avant';
-  $('#vT').textContent=r.sh.l; $('#hT').textContent=r.es||r.sh.t<1/4000?'obturateur électronique':r.nd?`avec filtre ND${r.nd===10?'1000':Math.pow(2,r.nd)}`:'';
-  $('#vI').textContent=r.iso; $('#hI').textContent=Math.abs(sc.comp)>.05?'correction '+fC(sc.comp):'';
-  $('#vF').textContent=r.f+' mm'; $('#hF').textContent='≈ '+Math.round(r.eq)+' mm plein format';
-  $('#warn').hidden=!r.warns.length; $('#warn').textContent=r.warns.join(' ');
-
-  const steps=[
-    'ISO, vitesse et ouverture sur des valeurs (pas sur A) : mode manuel.',
-    shutterHow(r.sh),
-    r.iso>6400?`Molette ISO sur C, molette avant jusqu'à ${r.iso}.`:`Molette ISO sur ${r.iso}.`,
-    r.L.ring?`Bague de diaphragme sur ${fN(r.N)}.`:`Molette avant jusqu'à ${fN(r.N)}.`,
-  ];
-  if(r.L.min!==r.L.max)steps.push(`Zoom sur ${r.f} mm.`);
-  if(r.es||r.sh.t<1/4000)steps.push('Menu : Type d\'obturateur › Électronique.');
-  if(r.nd)steps.push(`Vissez un filtre ND${r.nd===10?'1000':Math.pow(2,r.nd)} après la mise au point.`);
-  $('#steps').replaceChildren(...steps.map(s=>{const li=document.createElement('li');li.textContent=s;return li}));
-
-  const dr=r.iso<250?100:r.iso<500&&sc.dr===400?200:sc.dr;
-  const rows=[['Mise au point',sc.af],['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)+(Math.abs(sc.comp)>.05?' (déjà incluse)':'')]];
+  rec=solve();cur={...rec};
+  fillStrip('ap',APS.map(a=>String(a).replace('.',',')),apMinIdx(L,rec.f));
+  fillStrip('zoom',focals(L).map(String));
+  $('#warn').hidden=!rec.warns.length;$('#warn').textContent=rec.warns.join(' ');
+  const iso=ISO_V[rec.ii],dr=iso<250?100:iso<500&&sc.dr===400?200:sc.dr;
+  const rows=[['Mise au point',sc.af],['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
   $('#sheet').replaceChildren(...rows.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
   $('#tips').replaceChildren(...sc.tips.map(s=>{const li=document.createElement('li');li.textContent=s;return li}));
-  try{localStorage.setItem('xt5-simple',JSON.stringify(st))}catch(e){}
+  try{localStorage.setItem('xt5-top',JSON.stringify(st))}catch(e){}
+  paint();
 }
 
+/* ---------- Construction ---------- */
+drawCamera();
+for(const k in DIALS){const d=DIALS[k];hit(k,{x:d.cx-d.r,y:d.cy-d.r,w:d.r*2,h:d.r*2},{iso:'Molette ISO',sh:'Molette des vitesses',ev:'Molette de correction d\'exposition'}[k],true)}
+for(const k of ['ap','zoom']){const s=STRIPS[k];hit(k,{x:s.x,y:s.y-4,w:s.w,h:s.h+8},k==='ap'?'Bague de diaphragme':'Bague de zoom',false)}
+hitRear();
+const scale=$('#scale');
+for(let i=-9;i<=9;i++){const x=50+i*5;const tk=document.createElement('i');tk.style.left=x+'%';tk.style.height=(i%3?6:12)+'px';scale.appendChild(tk);
+  if(i%3===0){const s=document.createElement('span');s.style.left=x+'%';s.textContent=i===0?'0':(i>0?'+':'−')+Math.abs(i/3);scale.appendChild(s)}}
+const nd=document.createElement('b');nd.className='needle';nd.id='needle';scale.appendChild(nd);
+
 const opt=(label,attrs,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=label;Object.assign(b.dataset,attrs);b.onclick=fn;return b};
-SCENES.forEach(s=>$('#scenes').appendChild(opt(s.name,{id:s.id},()=>{st.scene=s.id;st.light=s.light;if(s.longExp||s.id==='astro')st.support='tripod';render()})));
-LIGHTS.forEach(l=>$('#lights').appendChild(opt(l.name,{id:l.id},()=>{st.light=l.id;render()})));
+SCENES.forEach(s=>$('#scenes').appendChild(opt(s.name,{id:s.id},()=>{st.scene=s.id;st.light=s.light;if(s.longExp||s.id==='astro')st.support='tripod';apply()})));
+LIGHTS.forEach(l=>$('#lights').appendChild(opt(l.name,{id:l.id},()=>{st.light=l.id;apply()})));
 LENSES.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;$('#lens').appendChild(o)});
-$('#lens').onchange=e=>{st.lens=e.target.value;render()};
-document.querySelectorAll('#support .opt').forEach(b=>b.onclick=()=>{st.support=b.dataset.v;render()});
-render();
+$('#lens').onchange=e=>{st.lens=e.target.value;apply()};
+document.querySelectorAll('#support .opt').forEach(b=>b.onclick=()=>{st.support=b.dataset.v;apply()});
+$('#reset').onclick=()=>{cur={...rec};paint()};
+apply();
 })();
 </script>
 

@@ -10,11 +10,11 @@ Pour l'avoir en ligne : **Settings → Pages → Source : Deploy from a branch �
 
 ## Fonctionnalités
 
-- Interface épurée en noir et blanc, une seule colonne, pensée pour le téléphone.
-- Quatre valeurs en grand : ouverture, vitesse, ISO, focale.
-- 11 scènes : portrait, paysage, rue, sport, enfants, oiseaux, macro, nuit, concert, pose longue, étoiles.
-- 10 lumières types, objectifs XF/XC courants, main levée ou trépied.
-- Instructions molette par molette pour le X-T5.
+- Le dessus de l'appareil vu d'en haut, en noir et blanc : molette ISO, molette des vitesses, molette de correction, molette arrière, bagues de diaphragme et de zoom.
+- Les molettes se manipulent : glisser pour tourner, toucher une valeur pour l'amener sous le repère, molette de souris ou flèches du clavier.
+- Un point blanc marque la valeur conseillée sur chaque molette ; « Réglages conseillés » remet tout en place.
+- Posemètre de −3 à +3 IL qui réagit aux molettes, avec alertes (flou de bougé, bruit, diffraction).
+- 11 scènes, 10 lumières types, objectifs XF/XC courants, main levée ou trépied.
 - Détails repliés : mise au point, simulation de film, plage dynamique, balance des blancs, conseils.
 
 ## Limites
