@@ -68,6 +68,20 @@ details[open] summary::after{content:" −"}
 dl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:6px 12px;margin:14px 0 0;font-size:.88rem}
 dt{color:var(--dim)} dd{margin:0}
 ul.tips{margin:14px 0 0;padding-left:1.1em;font-size:.88rem}
+.fhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fswitch{display:inline-flex;border:1px solid var(--fg)}
+.fswitch span{width:38px;height:34px;display:grid;place-items:center;font-weight:500;font-size:.95rem;color:var(--dim)}
+.fswitch span+span{border-left:1px solid var(--line)}
+.fswitch span.on{background:var(--fg);color:var(--bg)}
+.fhead small{font-size:.78rem;color:var(--dim);max-width:24ch;line-height:1.35}
+.fsteps{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.chk{appearance:none;width:100%;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;text-align:left;background:transparent;color:var(--fg);border:0;border-top:1px solid var(--line);padding:10px 0;font:inherit;cursor:pointer}
+.chk i{width:16px;height:16px;border:1px solid var(--fg);margin-top:3px;display:grid;place-items:center;font-style:normal;font-size:.7rem;color:transparent}
+.chk[aria-pressed="true"] i{background:var(--fg);color:var(--bg)}
+.chk[aria-pressed="true"] b{text-decoration:line-through;color:var(--dim)}
+.chk b{display:block;font-weight:500;font-size:.9rem}
+.chk span{display:block;font-size:.8rem;color:var(--dim);margin-top:2px}
+.fbase{font-size:.78rem;color:var(--dim);margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
 ul.tips li+li{margin-top:5px}
 footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 </style>
@@ -102,6 +116,13 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
       <button type="button" class="opt" data-v="hand">Main levée</button>
       <button type="button" class="opt" data-v="tripod">Trépied</button>
     </div>
+  </section>
+
+  <section id="focusSec"><h2>Mise au point</h2>
+    <div class="fhead"><div class="fswitch" id="fswitch" aria-label="Sélecteur de mise au point"><span data-m="S">S</span><span data-m="C">C</span><span data-m="M">M</span></div><small>Sélecteur S / C / M à l'avant du boîtier, à côté de la monture</small></div>
+    <dl id="fdl"></dl>
+    <ol class="fsteps" id="fsteps"></ol>
+    <p class="fbase">Gestes de base : le levier au dos déplace le collimateur, un appui au centre le recentre. Pendant que vous le déplacez, tournez la molette arrière pour changer sa taille.</p>
   </section>
 
   <details>
@@ -188,6 +209,79 @@ const fN=n=>'f/'+String(n).replace('.',',');
 const fT=t=>t>=1?String(Math.round(t*10)/10).replace('.',',')+' s':'1/'+Math.round(1/t);
 const fC=c=>{if(Math.abs(c)<.05)return '0';const a=Math.abs(c),w=Math.floor(a+.01),r=Math.round((a-w)*3);return (c>0?'+':'−')+(w||'')+(r===1?'⅓':r===2?'⅔':'')};
 
+
+/* ---------- Mise au point propre au X-T5 ---------- */
+const AFC_CUSTOM='MENU › Réglage AF/MF › Réglages AF-C personnalisés';
+const FOCUS={
+  portrait:{m:'C',area:'Point unique ou Zone (petite)',det:'Visage / Yeux : Auto',afc:'SET 1 · polyvalent',steps:[
+    ['Sélecteur sur C.','En AF-C, le X-T5 garde l\'œil net même si le modèle bouge un peu ou si vous recadrez.'],
+    ['MENU › Réglage AF/MF › Détection visage/yeux : Visage ON, Œil Auto.','Le collimateur se pose seul sur l\'œil le plus proche, celui qui doit être net à grande ouverture.'],
+    ['Désactivez la Détection de sujet (Animal, Oiseau…).','Sur le X-T5, la détection de sujet et celle des visages ne fonctionnent pas en même temps.'],
+    ['Plusieurs personnes : poussez le levier vers le visage voulu.','Le cadre vert passe d\'un visage à l\'autre.']]},
+  landscape:{m:'S',area:'Point unique',det:'Désactivée',steps:[
+    ['Sélecteur sur S, Mode AF : Point unique.','Vous choisissez exactement l\'endroit net, l\'appareil ne décide pas à votre place.'],
+    ['Placez le collimateur au tiers inférieur de l\'image, sur un détail contrasté.','Faire le point au tiers de la profondeur de la scène donne, à f/8, une netteté du premier plan à l\'infini.'],
+    ['MENU › Réglage AF/MF › AF+MF : ON.','Déclencheur à mi-course, la bague affine la mise au point et l\'échelle de profondeur de champ s\'affiche.'],
+    ['Sur trépied : vérifiez en agrandissant (appui sur la molette arrière).','Un écart de mise au point ne se voit pas sur l\'écran sans agrandissement.']]},
+  street:{m:'M',area:'Mise au point de zone (ou Zone en AF-C)',det:'Visage si vous restez en AF',steps:[
+    ['Sélecteur sur M, bague réglée sur 3 m environ.','À f/5,6–f/8 au grand-angle, tout est net sur plusieurs mètres : vous déclenchez sans attendre l\'AF.'],
+    ['Affichez l\'échelle de distance dans le viseur.','MENU › Réglage écran › Affichage personnalisé › Indicateur de distance AF/MF : la plage nette s\'y lit directement.'],
+    ['Pour basculer vite en AF : réglez AF-ON au pouce.','En M, le bouton AF-ON fait une mise au point automatique ponctuelle.']]},
+  sport:{m:'C',area:'Zone (moyenne) ou Large/Suivi',det:'Selon le sujet (Auto, Moto…) ou désactivée',afc:'SET 3 · accélération/décélération',steps:[
+    ['Sélecteur sur C, Mode AF : Zone.','Zone suit le sujet dans une zone que vous contrôlez ; Large/Suivi le suit dans tout le cadre.'],
+    [AFC_CUSTOM+' : SET 3, ou SET 5 si les trajectoires sont imprévisibles.','Ces réglages changent la sensibilité du suivi et la réaction aux changements de vitesse.'],
+    ['Mise au point au pouce : MENU › Réglage boutons › AF au déclencheur › AF-C : OFF.','Le bouton AF-ON fait la mise au point, le déclencheur ne fait que déclencher : vous suivez l\'action en continu.'],
+    ['Priorité AF-C : Déclenchement.','L\'appareil déclenche même si la mise au point n\'est pas confirmée : vous ne ratez pas l\'instant.']]},
+  kids:{m:'C',area:'Zone (petite)',det:'Visage / Yeux (ou Animal)',afc:'SET 5 · déplacements erratiques',steps:[
+    ['Sélecteur sur C, Mode AF : Zone.','La zone laisse l\'AF trouver l\'enfant même s\'il sort du collimateur unique.'],
+    ['Détection visage/yeux ON (ou Détection de sujet : Animal pour un chien ou un chat).','Le X-T5 accroche l\'œil et le garde net pendant la rafale.'],
+    [AFC_CUSTOM+' : SET 5.','Adapté aux sujets qui changent de direction sans prévenir.']]},
+  birds:{m:'C',area:'Zone ou Large/Suivi',det:'Détection de sujet : Oiseau',afc:'SET 1, ou SET 2 dans les branches',steps:[
+    ['Sélecteur sur C, Détection de sujet : Oiseau.','Le X-T5 reconnaît l\'oiseau puis son œil, même petit dans le cadre.'],
+    ['Limiteur de mise au point de l\'objectif sur la plage lointaine (ex. 5 m–∞ sur le 100-400).','L\'AF ne cherche plus de près : il accroche beaucoup plus vite.'],
+    [AFC_CUSTOM+' : SET 2 (ignorer les obstacles) dans la végétation.','L\'AF reste sur l\'oiseau quand une branche passe devant.'],
+    ['Pré-déclenchement en obturateur électronique (rafale CH).','L\'appareil enregistre déjà avant l\'appui complet : idéal pour l\'envol.']]},
+  macro:{m:'M',area:'Manuel (ou Point unique petit)',det:'Désactivée',steps:[
+    ['Sélecteur sur M.','En très proche, l\'AF hésite ; le manuel est plus précis.'],
+    ['MENU › Réglage AF/MF › Assistance MF : Mise en évidence (blanc, élevé).','Les zones nettes scintillent : vous voyez où se trouve le plan net.'],
+    ['Vérif. mise au point : ON.','La vue s\'agrandit dès que vous tournez la bague ; appuyez sur la molette arrière pour agrandir à la demande.'],
+    ['Faites le point en avançant ou reculant tout l\'appareil.','En macro, déplacer le boîtier de quelques millimètres est plus fin que tourner la bague.'],
+    ['Profondeur insuffisante : bracketing de mise au point.','Bouton DRIVE › BKT, puis Réglage BKT › Bracketing de mise au point › Auto : l\'appareil décale le plan net à chaque vue.']]},
+  night:{m:'S',area:'Point unique (moyen à grand)',det:'Désactivée',steps:[
+    ['Sélecteur sur S, collimateur plus grand que d\'habitude.','Un grand collimateur trouve plus facilement un contraste dans la pénombre.'],
+    ['Visez un bord éclairé : vitrine, enseigne, réverbère.','L\'AF a besoin de contraste ; une zone noire et uniforme le fait patiner.'],
+    ['Illuminateur AF : ON si le sujet est proche.','La petite lumière aide l\'AF à moins de quelques mètres.'],
+    ['Si l\'AF ne trouve rien : passez sur M avec la mise en évidence.','Le manuel reste fiable même dans le noir.']]},
+  concert:{m:'C',area:'Zone (petite)',det:'Visage / Yeux',afc:'SET 2 · ignorer les obstacles',steps:[
+    ['Sélecteur sur C, Mode AF : Zone, détection des visages ON.','L\'AF suit le chanteur malgré les mouvements et les changements de lumière.'],
+    [AFC_CUSTOM+' : SET 2.','L\'AF ne saute pas sur un micro ou une tête qui passe devant.'],
+    ['Illuminateur AF : OFF.','La lumière rouge gêne le public et les artistes.']]},
+  longexp:{m:'M',area:'Point unique, puis manuel',det:'Désactivée',steps:[
+    ['Faites le point en S, sans filtre.','Derrière un ND foncé, l\'AF ne voit plus assez pour fonctionner.'],
+    ['Basculez le sélecteur sur M avant de visser le filtre.','En M, la mise au point est verrouillée : elle ne bougera pas pendant la pose.'],
+    ['Stabilisation OFF sur trépied.','Sur trépied, l\'IBIS peut créer un léger flou en corrigeant des vibrations qui n\'existent pas.']]},
+  astro:{m:'M',area:'Manuel',det:'Désactivée',steps:[
+    ['Sélecteur sur M.','L\'AF ne voit pas les étoiles.'],
+    ['Ne vous fiez pas à la butée ∞ de la bague.','La plupart des objectifs XF dépassent l\'infini : il faut régler à l\'œil.'],
+    ['Agrandissez sur l\'étoile la plus brillante (appui sur la molette arrière) et tournez jusqu\'au point le plus fin.','Une étoile nette est un point minuscule ; floue, c\'est une petite tache.'],
+    ['Bloquez la bague avec un morceau de ruban adhésif.','Elle ne bougera plus pendant la séance.']]},
+  studio:{m:'S',area:'Point unique (petit)',det:'Désactivée',steps:[
+    ['Sélecteur sur S, collimateur petit, posé sur le titre ou l\'arête avant.','Un petit point vise précisément un détail net de la couverture ou de la boîte.'],
+    ['Activez AF+MF et la Vérif. mise au point.','Après l\'AF, gardez le déclencheur à mi-course et affinez à la bague : la vue s\'agrandit automatiquement.'],
+    ['Objet en biais ou en profondeur : faites le point au tiers avant de l\'objet.','La profondeur de champ s\'étend un peu plus vers l\'arrière que vers l\'avant.'],
+    ['Pas assez de profondeur : bracketing de mise au point.','Bouton DRIVE › BKT, puis Réglage BKT › Bracketing de mise au point › Auto : réglez le premier point sur l\'avant et le dernier sur l\'arrière.'],
+    ['Très près (sous 15 cm) : passez sur M avec la mise en évidence.','À cette distance, l\'AF peut chercher ; déplacer le trépied ou un rail macro est plus précis.']]},
+};
+function renderFocus(){
+  const f=FOCUS[st.scene]||FOCUS.portrait;
+  document.querySelectorAll('#fswitch span').forEach(x=>x.classList.toggle('on',x.dataset.m===f.m));
+  const rows=[['Mode',{S:'AF-S · vue par vue',C:'AF-C · continu',M:'Manuel'}[f.m]],['Zone AF',f.area],['Détection',f.det]];
+  if(f.afc)rows.push(['Réglage AF-C',f.afc]);
+  $('#fdl').replaceChildren(...rows.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
+  $('#fsteps').replaceChildren(...f.steps.map(([d,w])=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='chk';b.setAttribute('aria-pressed','false');
+    const i=document.createElement('i');i.textContent='✓';const t=document.createElement('div');const bb=document.createElement('b');bb.textContent=d;const sp=document.createElement('span');sp.textContent=w;t.append(bb,sp);b.append(i,t);
+    b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');li.appendChild(b);return li}));
+}
 /* ---------- État ---------- */
 let st={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid'};
 try{const s=JSON.parse(localStorage.getItem('xt5-top')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
@@ -403,11 +497,12 @@ function apply(){
   if(sc.studio)document.querySelector('details').open=true;
   document.querySelectorAll('#dists .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.dist));
   rec=solve();cur={...rec};
+  renderFocus();
   fillStrip('ap',APS.map(a=>String(a).replace('.',',')),apMinIdx(L,rec.f));
   fillStrip('zoom',focals(L).map(String));
   $('#warn').hidden=!rec.warns.length;$('#warn').textContent=rec.warns.join(' ');
   const iso=ISO_V[rec.ii],dr=iso<250?100:iso<500&&sc.dr===400?200:sc.dr;
-  const rows=[['Mise au point',sc.af],['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
+  const rows=[['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
   $('#sheet').replaceChildren(...rows.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
   let tips=sc.tips;
   if(rec.D){
