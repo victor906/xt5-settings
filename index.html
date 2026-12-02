@@ -95,6 +95,7 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 
   <section><h2>Scène</h2><div class="opts" id="scenes"></div></section>
   <section><h2>Lumière</h2><div class="opts" id="lights"></div></section>
+  <section id="distSec" hidden><h2>Distance de l'objet (depuis l'avant de l'objectif)</h2><div class="opts" id="dists"></div></section>
   <section><h2>Objectif</h2><select id="lens" aria-label="Objectif"></select></section>
   <section><h2>Tenue</h2>
     <div class="opts" id="support">
@@ -121,15 +122,22 @@ const LIGHTS=[
   {id:'sun',name:'Soleil',ev:15},{id:'haze',name:'Voilé',ev:14},{id:'cloud',name:'Nuageux',ev:13},
   {id:'shade',name:'Ombre',ev:12},{id:'golden',name:'Coucher',ev:11},{id:'inbright',name:'Intérieur clair',ev:8},
   {id:'stage',name:'Spectacle',ev:7},{id:'indoor',name:'Intérieur soir',ev:6},{id:'night',name:'Nuit en ville',ev:4},
-  {id:'stars',name:'Étoiles',ev:-6.5}];
+  {id:'stars',name:'Étoiles',ev:-6.5},{id:'softbox',name:'Boîtes à lumière',ev:9}];
 const LENSES=[
-  ['xf18-55','XF 18-55 f/2.8-4',18,55,2.8,4],['xf16-80','XF 16-80 f/4',16,80,4,4],['xf16-50','XF 16-50 f/2.8-4.8',16,50,2.8,4.8],
-  ['xf16-55','XF 16-55 f/2.8',16,55,2.8,2.8],['xf10-24','XF 10-24 f/4',10,24,4,4],
-  ['xf70-300','XF 70-300 f/4-5.6',70,300,4,5.6],['xf100-400','XF 100-400 f/4.5-5.6',100,400,4.5,5.6],['xf150-600','XF 150-600 f/5.6-8',150,600,5.6,8],
-  ['xf16','XF 16 f/2.8',16,16,2.8,2.8],['xf23','XF 23 f/2',23,23,2,2],['xf27','XF 27 f/2.8',27,27,2.8,2.8],['xf33','XF 33 f/1.4',33,33,1.4,1.4],
-  ['xf35','XF 35 f/1.4',35,35,1.4,1.4],['xf35f2','XF 35 f/2',35,35,2,2],['xf56','XF 56 f/1.2',56,56,1.2,1.2],['xf90','XF 90 f/2',90,90,2,2],
-  ['xf80m','XF 80 f/2.8 Macro',80,80,2.8,2.8]
-].map(([id,name,min,max,fw,ft])=>({id,name,min,max,fw,ft}));
+  ['xf18-55','XF 18-55 f/2.8-4',18,55,2.8,4,.22],['xf16-80','XF 16-80 f/4',16,80,4,4,.24],['xf16-50','XF 16-50 f/2.8-4.8',16,50,2.8,4.8,.15],
+  ['xf16-55','XF 16-55 f/2.8',16,55,2.8,2.8,.18],['xf10-24','XF 10-24 f/4',10,24,4,4,.14],
+  ['xf70-300','XF 70-300 f/4-5.6',70,300,4,5.6,.68],['xf100-400','XF 100-400 f/4.5-5.6',100,400,4.5,5.6,1.52],['xf150-600','XF 150-600 f/5.6-8',150,600,5.6,8,2.07],
+  ['xf16','XF 16 f/2.8',16,16,2.8,2.8,.11],['xf23','XF 23 f/2',23,23,2,2,.15],['xf27','XF 27 f/2.8',27,27,2.8,2.8,.3],['xf33','XF 33 f/1.4',33,33,1.4,1.4,.21],
+  ['xf35','XF 35 f/1.4',35,35,1.4,1.4,.21],['xf35f2','XF 35 f/2',35,35,2,2,.29],['xf56','XF 56 f/1.2',56,56,1.2,1.2,.41],['xf90','XF 90 f/2',90,90,2,2,.48],
+  ['xf80m','XF 80 f/2.8 Macro',80,80,2.8,2.8,.1]
+].map(([id,name,min,max,fw,ft,wd])=>({id,name,min,max,fw,ft,wd}));  /* wd : distance mini depuis l'avant de l'objectif (m) */
+/* Studio : plages de distance de l'objet */
+const DISTS=[
+  {id:'close',name:'5 – 15 cm',min:.05,max:.15,d:.1,eq:120,N:11},
+  {id:'mid',name:'15 – 50 cm',min:.15,max:.5,d:.3,eq:75,N:11},
+  {id:'far',name:'50 cm – 1,5 m',min:.5,max:1.5,d:.9,eq:75,N:8},
+];
+const fmtD=m=>m>=1?String(Math.round(m*100)/100).replace('.',',')+' m':Math.round(m*100)+' cm';
 const SCENES=[
   {id:'portrait',name:'Portrait',eq:85,N:2,motion:250,comp:0.33,light:'shade',keepAp:1,af:'AF-C · détection des yeux',film:'Astia',dr:200,wb:'Auto',
    tips:['Mise au point sur l\'œil le plus proche.','Éloignez le sujet du fond pour plus de flou.']},
@@ -153,6 +161,13 @@ const SCENES=[
    tips:['Faites le point avant de visser le filtre ND.','Retardateur 2 s.']},
   {id:'astro',name:'Étoiles',eq:24,N:'max',comp:0,light:'stars',keepAp:1,isoCap:6400,af:'M · infini, loupe sur une étoile',film:'Provia',dr:100,wb:'3900 K',
    tips:['Règle des 300 : 300 ÷ focale équivalente = pose maximale.','Retardateur 2 s.']},
+  {id:'studio',name:'Studio produit',eq:75,N:11,comp:0,light:'softbox',studio:1,tripod:1,af:'AF-S · petit point unique (ou M + focus peaking)',film:'Provia (couleurs fidèles)',dr:100,wb:'Personnalisée sur carte grise (ou 5600 K)',
+   tips:['Deux boîtes à 45° de chaque côté de l\'objet, l\'une un peu plus proche ou plus puissante pour donner du relief.',
+     'Éloignez l\'objet du fond coloré (50 cm si possible) : moins d\'ombre portée et pas de reflet coloré sur la tranche.',
+     'Balance des blancs personnalisée sur une carte grise posée à la place de l\'objet : la couleur du fond reste fidèle.',
+     'Couvertures brillantes ou boîtes pelliculées : tournez légèrement les boîtes ou ajoutez un filtre polarisant pour supprimer les reflets.',
+     'Retardateur 2 s et obturateur électronique : aucune vibration sur le trépied.',
+     'Si vos boîtes sont des flashs : 1/250, ISO 125 et l\'ouverture conseillée, puis réglez la puissance des flashs au lieu de la vitesse.']},
 ];
 
 /* Molettes */
@@ -174,7 +189,7 @@ const fT=t=>t>=1?String(Math.round(t*10)/10).replace('.',',')+' s':'1/'+Math.rou
 const fC=c=>{if(Math.abs(c)<.05)return '0';const a=Math.abs(c),w=Math.floor(a+.01),r=Math.round((a-w)*3);return (c>0?'+':'−')+(w||'')+(r===1?'⅓':r===2?'⅔':'')};
 
 /* ---------- État ---------- */
-let st={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand'};
+let st={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid'};
 try{const s=JSON.parse(localStorage.getItem('xt5-top')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
 let cur=null, rec=null;
 
@@ -187,7 +202,8 @@ const apMinIdx=(L,f)=>APS.findIndex(a=>a>=maxAp(L,f)*.97);
 
 /* ---------- Recommandation ---------- */
 function solve(){
-  const sc=scene(),L=lens(),P=Math.pow(2,lightEV()-sc.comp),warns=[];
+  const sc0=scene(),D=DISTS.find(x=>x.id===st.dist)||DISTS[1],sc=sc0.studio?{...sc0,eq:D.eq,N:D.N}:sc0;
+  const L=lens(),P=Math.pow(2,lightEV()-sc.comp),warns=[];
   const fl=focals(L);const fi=near(fl,Math.min(L.max,Math.max(L.min,sc.eq/1.5)));const f=fl[fi],eq=f*1.5;
   const Nmin=maxAp(L,f);
   let N=sc.N==='max'?Nmin:Math.max(sc.N,Nmin),lim=Infinity;
@@ -204,7 +220,7 @@ function solve(){
     if(t<1/4000&&!sc.keepAp){N=Math.min(22,Math.sqrt(125*P/400000));t=N*N*100/(125*P)}
   }
   if((sc.longExp||sc.id==='astro')&&st.support!=='tripod')warns.push('Cette scène demande un trépied.');
-  if(sc.eq/1.5>L.max*1.2)warns.push(`Objectif trop court : idéalement ${Math.round(sc.eq/1.5)} mm.`);
+  if(!sc.studio&&sc.eq/1.5>L.max*1.2)warns.push(`Objectif trop court : idéalement ${Math.round(sc.eq/1.5)} mm.`);
   let Ni=near(APS,N);const Nm=apMinIdx(L,f);if(Ni<Nm)Ni=Nm;N=APS[Ni];
   const Pnd=P/Math.pow(2,nd);
   /* vitesse : position entière de la molette si possible, sinon T */
@@ -217,9 +233,11 @@ function solve(){
     iso=is;
   }else{iso=N*N*100/(TV[tT].t*Pnd)}
   if(iso>12800*1.2)warns.push('Lumière insuffisante : trépied, flash ou source plus proche.');
+  if(sc.studio&&L.wd>D.min+.005)warns.push(L.id==='xf80m'?`Le XF 80 Macro fait le point jusqu'à ${fmtD(L.wd)} de sa lentille avant : en dessous, ajoutez une bague allonge (MCEX-11 ou 16).`:`Cet objectif ne fait pas le point à moins de ${fmtD(L.wd)} de sa lentille avant : plus près, prenez le XF 80 Macro ou des bagues allonge.`);
+  if(sc.tripod&&st.support!=='tripod')warns.push('En studio, posez l\'appareil sur un trépied.');
   const ii=near(ISO_V,Math.min(12800,Math.max(125,iso)));
   const ei=EV_V.findIndex(v=>Math.abs(v-sc.comp)<.1);
-  return {f,Ni,sh,tT,ii,ei:ei<0?9:ei,nd,warns};
+  return {f,Ni,sh,tT,ii,ei:ei<0?9:ei,nd,warns,D:sc.studio?D:null};
 }
 
 /* ---------- Dessin de l'appareil ---------- */
@@ -381,6 +399,9 @@ function apply(){
   document.querySelectorAll('#lights .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
   document.querySelectorAll('#support .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.support));
   $('#lens').value=st.lens;
+  $('#distSec').hidden=!sc.studio;
+  if(sc.studio)document.querySelector('details').open=true;
+  document.querySelectorAll('#dists .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.dist));
   rec=solve();cur={...rec};
   fillStrip('ap',APS.map(a=>String(a).replace('.',',')),apMinIdx(L,rec.f));
   fillStrip('zoom',focals(L).map(String));
@@ -388,7 +409,17 @@ function apply(){
   const iso=ISO_V[rec.ii],dr=iso<250?100:iso<500&&sc.dr===400?200:sc.dr;
   const rows=[['Mise au point',sc.af],['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
   $('#sheet').replaceChildren(...rows.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
-  $('#tips').replaceChildren(...sc.tips.map(s=>{const li=document.createElement('li');li.textContent=s;return li}));
+  let tips=sc.tips;
+  if(rec.D){
+    const f=rec.f,N=APS[rec.Ni],c=.02,u=Math.max(rec.D.d*1000,(L.wd||0)*1000)+f,m=f/(u-f),dof=2*N*c*(1+m)/(m*m)/10; /* cm */
+    const extra=[['Distance',rec.D.name],['Netteté',`≈ ${dof<1?Math.max(1,Math.round(dof*10))+' mm':Math.round(dof)+' cm'} de profondeur à ${fmtD(Math.max(rec.D.d,L.wd||0))}`],['Déclenchement','Retardateur 2 s · obturateur électronique'],['Stabilisation','Désactivée (trépied)']];
+    $('#sheet').append(...extra.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
+    const add=[];
+    if(dof<3)add.push('Profondeur de champ faible pour une boîte ou un livre de face : utilisez le bracketing de mise au point du X-T5 (menu Prise de vue › Bracketing › Mise au point), puis assemblez les images.');
+    if(rec.D.id==='close')add.push('Très près, l\'image s\'assombrit un peu : vérifiez l\'histogramme et allongez la pose si besoin.');
+    tips=[...add,...tips];
+  }
+  $('#tips').replaceChildren(...tips.map(s=>{const li=document.createElement('li');li.textContent=s;return li}));
   try{localStorage.setItem('xt5-top',JSON.stringify(st))}catch(e){}
   paint();
 }
@@ -404,8 +435,9 @@ for(let i=-9;i<=9;i++){const x=50+i*5;const tk=document.createElement('i');tk.st
 const nd=document.createElement('b');nd.className='needle';nd.id='needle';scale.appendChild(nd);
 
 const opt=(label,attrs,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=label;Object.assign(b.dataset,attrs);b.onclick=fn;return b};
-SCENES.forEach(s=>$('#scenes').appendChild(opt(s.name,{id:s.id},()=>{st.scene=s.id;st.light=s.light;if(s.longExp||s.id==='astro')st.support='tripod';apply()})));
+SCENES.forEach(s=>$('#scenes').appendChild(opt(s.name,{id:s.id},()=>{st.scene=s.id;st.light=s.light;if(s.longExp||s.id==='astro'||s.tripod)st.support='tripod';apply()})));
 LIGHTS.forEach(l=>$('#lights').appendChild(opt(l.name,{id:l.id},()=>{st.light=l.id;apply()})));
+DISTS.forEach(d=>$('#dists').appendChild(opt(d.name,{id:d.id},()=>{st.dist=d.id;apply()})));
 LENSES.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;$('#lens').appendChild(o)});
 $('#lens').onchange=e=>{st.lens=e.target.value;apply()};
 document.querySelectorAll('#support .opt').forEach(b=>b.onclick=()=>{st.support=b.dataset.v;apply()});

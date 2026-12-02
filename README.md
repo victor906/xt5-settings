@@ -14,7 +14,8 @@ Pour l'avoir en ligne : **Settings → Pages → Source : Deploy from a branch �
 - Les molettes se manipulent : glisser pour tourner, toucher une valeur pour l'amener sous le repère, molette de souris ou flèches du clavier.
 - Un point blanc marque la valeur conseillée sur chaque molette ; « Réglages conseillés » remet tout en place.
 - Posemètre de −3 à +3 IL qui réagit aux molettes, avec alertes (flou de bougé, bruit, diffraction).
-- 11 scènes, 10 lumières types, objectifs XF/XC courants, main levée ou trépied.
+- 12 scènes, 11 lumières types, objectifs XF/XC courants, main levée ou trépied.
+- Scène « Studio produit » pour livres et boîtes avec deux boîtes à lumière et fond coloré : distance de 5 cm à 1,5 m, profondeur de champ, alerte de distance minimale de mise au point, conseils d'éclairage et de balance des blancs.
 - Détails repliés : mise au point, simulation de film, plage dynamique, balance des blancs, conseils.
 
 ## Limites
