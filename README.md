@@ -8,6 +8,14 @@ Ouvrez `index.html` dans un navigateur (ordinateur ou téléphone). Aucune insta
 
 Pour l'avoir en ligne : **Settings → Pages → Source : Deploy from a branch → `main` / `(root)`**. L'application sera alors disponible à `https://victor906.github.io/xt5-settings/`.
 
+## Sur l'écran d'accueil
+
+Une fois l'application en ligne, ouvrez-la sur le téléphone puis :
+- **iPhone (Safari)** : bouton Partager › « Sur l'écran d'accueil ».
+- **Android (Chrome)** : menu ⋮ › « Ajouter à l'écran d'accueil ».
+
+L'icône (molette blanche sur fond noir) et le nom « X-T5 » apparaissent, et l'application s'ouvre en plein écran.
+
 ## Fonctionnalités
 
 - Le dessus de l'appareil vu d'en haut, en noir et blanc : molette ISO, molette des vitesses, molette de correction, molette arrière, bagues de diaphragme et de zoom.
