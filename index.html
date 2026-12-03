@@ -92,6 +92,19 @@ ul.tips{margin:14px 0 0;padding-left:1.1em;font-size:.88rem}
 .fbase{font-size:.78rem;color:var(--dim);margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
 ul.tips li+li{margin-top:5px}
 .psec{margin-top:18px}
+.ilq{appearance:none;font:inherit;font-size:.7rem;letter-spacing:.06em;background:transparent;color:var(--fg);border:1px solid var(--dim);border-radius:999px;padding:2px 8px;margin-left:8px;cursor:pointer;vertical-align:1px}
+.ilq:hover,.ilq[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+h2 .ilq{letter-spacing:.06em;text-transform:none;font-weight:400;font-size:.66rem;padding:1px 7px}
+.ilh{margin-top:14px;border:1px solid var(--fg);padding:12px 14px;font-size:.86rem;line-height:1.45}
+.ilh h3{margin:0 0 6px;font-size:.95rem;font-weight:500}
+.ilh p{margin:8px 0 0}
+.ilh ul{margin:6px 0 0;padding-left:1.1em}
+.ilh small{display:block;margin-top:12px;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.ilh .iltab{list-style:none;margin:6px 0 0;padding:0}
+.iltab button{appearance:none;width:100%;display:flex;justify-content:space-between;gap:10px;background:transparent;color:var(--fg);border:0;border-top:1px solid var(--line);padding:6px 0;font:inherit;font-size:.86rem;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.iltab button[aria-pressed="true"]{font-weight:600}
+.iltab button[aria-pressed="true"] span::before{content:"› "}
+.ilh .ilx{display:flex;justify-content:flex-end;margin-top:10px}
 .pbtn{display:block;text-align:center;border:1px solid var(--fg);padding:10px 12px;font-size:.88rem;letter-spacing:.04em;cursor:pointer}
 .pbtn:hover{background:var(--fg);color:var(--bg)}
 .psec:focus-within .pbtn{outline:2px solid var(--fg);outline-offset:2px}
@@ -137,10 +150,25 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
   </div>
   <div class="meter">
     <div class="scale" id="scale"></div>
-    <div class="mline"><span id="mtxt"></span><button class="btn" type="button" id="reset" hidden>Réglages conseillés</button></div>
+    <div class="mline"><span><span id="mtxt"></span><button type="button" class="ilq" data-il aria-controls="ilhelp" aria-expanded="false">IL ?</button></span><button class="btn" type="button" id="reset" hidden>Réglages conseillés</button></div>
     <div class="flags" id="flags"></div>
   </div>
   <div class="warn" id="warn" hidden></div>
+  <div class="ilh" id="ilhelp" hidden tabindex="-1">
+    <h3>IL · indice de lumination</h3>
+    <p>En anglais <b>EV</b>. <b>1 IL = deux fois plus, ou deux fois moins, de lumière.</b> Chacun de ces gestes ajoute 1 IL et rend la photo deux fois plus claire :</p>
+    <ul>
+      <li>Vitesse : 1/250 → 1/125</li>
+      <li>Ouverture : f/4 → f/2,8</li>
+      <li>ISO : 200 → 400</li>
+    </ul>
+    <p>Le X-T5 avance par tiers d'IL (⅓, ⅔, 1) : molette arrière, bague de diaphragme, molette de correction de −3 à +3.</p>
+    <p>Les trois réglages s'échangent : accélérer la vitesse d'1 IL pour figer un mouvement oblige à regagner 1 IL en ouvrant ou en montant les ISO. L'application fait ce calcul pour vous.</p>
+    <small>Luminosité d'une scène (pour ISO 100) · touchez pour choisir</small>
+    <ul class="iltab" id="iltab"></ul>
+    <p>Plus le chiffre est haut, plus il y a de lumière. Entre le soleil (IL 15) et une rue la nuit (IL 4), il y a 11 IL d'écart : environ 2 000 fois moins de lumière.</p>
+    <div class="ilx"><button type="button" class="btn ghost" id="ilclose">Fermer</button></div>
+  </div>
 
   <section class="psec" aria-label="Analyse d'une photo">
     <label class="pbtn" for="photoIn">Analyser une photo</label>
@@ -158,7 +186,7 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 
   <section><h2>Objectif</h2><select id="lens" aria-label="Objectif"></select></section>
   <section><h2>Scène</h2><div class="opts" id="scenes"></div></section>
-  <section><h2>Lumière</h2><div class="opts" id="lights"></div></section>
+  <section><h2>Lumière<button type="button" class="ilq" data-il aria-controls="ilhelp" aria-expanded="false">IL ?</button></h2><div class="opts" id="lights"></div></section>
   <section id="distSec" hidden><h2>Distance de l'objet (depuis l'avant de l'objectif)</h2><div class="opts" id="dists"></div></section>
   <section><h2>Tenue</h2>
     <div class="opts" id="support">
@@ -543,6 +571,7 @@ function apply(){
   const sc=scene(),L=lens();
   document.querySelectorAll('#scenes .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.scene));
   document.querySelectorAll('#lights .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
+  document.querySelectorAll('#iltab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
   document.querySelectorAll('#support .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.support));
   document.querySelectorAll('#looks .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.look));
   $('#lens').value=st.lens;
@@ -808,6 +837,18 @@ const nd=document.createElement('b');nd.className='needle';nd.id='needle';scale.
 const opt=(label,attrs,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=label;Object.assign(b.dataset,attrs);b.onclick=fn;return b};
 SCENES.forEach(s=>$('#scenes').appendChild(opt(s.name,{id:s.id},()=>{st.scene=s.id;st.light=s.light;if(s.longExp||s.id==='astro'||s.tripod)st.support='tripod';apply()})));
 LIGHTS.forEach(l=>$('#lights').appendChild(opt(l.name,{id:l.id},()=>{st.light=l.id;apply()})));
+[...LIGHTS].sort((a,b)=>b.ev-a.ev).forEach(l=>{
+  const li=document.createElement('li'),b=document.createElement('button');
+  b.type='button';b.dataset.id=l.id;
+  b.innerHTML=`<span>${l.name}</span><b>IL ${String(l.ev).replace('-','−').replace('.',',')}</b>`;
+  b.onclick=()=>{st.light=l.id;apply()};li.appendChild(b);$('#iltab').appendChild(li)});
+function ilShow(open){
+  const h=$('#ilhelp');h.hidden=!open;
+  document.querySelectorAll('[data-il]').forEach(b=>b.setAttribute('aria-expanded',open));
+  if(open){h.scrollIntoView({behavior:'smooth',block:'nearest'});h.focus({preventScroll:true})}
+}
+document.querySelectorAll('[data-il]').forEach(b=>b.onclick=()=>ilShow($('#ilhelp').hidden));
+$('#ilclose').onclick=()=>{ilShow(false);$('.mline [data-il]').focus()};
 LOOKS.forEach(l=>$('#looks').appendChild(opt(l.name,{id:l.id},()=>{st.look=l.id;apply()})));
 DISTS.forEach(d=>$('#dists').appendChild(opt(d.name,{id:d.id},()=>{st.dist=d.id;apply()})));
 LENSES.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;$('#lens').appendChild(o)});
