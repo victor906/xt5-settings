@@ -29,7 +29,10 @@
 html,body{background:var(--bg);color:var(--fg)}
 body{font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
-.brand{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);padding-block:20px 6px}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);padding-block:14px 6px}
+.rst{appearance:none;font:inherit;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:0;padding:6px 10px;cursor:pointer}
+.rst:hover{border-color:var(--dim)}
+.rst.armed{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 
 .cam{position:relative;user-select:none;-webkit-user-select:none}
 .cam svg{display:block;width:100%;height:auto}
@@ -92,7 +95,7 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 </style>
 
 <div class="wrap">
-  <div class="brand">X-T5 · Réglages</div>
+  <div class="brand"><span>X-T5 · Réglages</span><button type="button" class="rst" id="resetAll">Réinitialiser</button></div>
 
   <div class="cam" id="cam">
     <svg id="svg" viewBox="0 0 400 282" aria-label="Dessus de l'appareil vu d'en haut"></svg>
@@ -288,7 +291,8 @@ function renderFocus(){
     b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');li.appendChild(b);return li}));
 }
 /* ---------- État ---------- */
-let st={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid'};
+const DEFAULTS={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid'};
+let st={...DEFAULTS};
 try{const s=JSON.parse(localStorage.getItem('xt5-top')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
 let cur=null, rec=null;
 
@@ -542,6 +546,18 @@ LENSES.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textC
 $('#lens').onchange=e=>{st.lens=e.target.value;apply()};
 document.querySelectorAll('#support .opt').forEach(b=>b.onclick=()=>{st.support=b.dataset.v;apply()});
 $('#reset').onclick=()=>{cur={...rec};paint()};
+/* Réinitialisation complète : deux appuis pour éviter un effacement par erreur */
+let rstTimer=null;
+$('#resetAll').onclick=()=>{
+  const b=$('#resetAll');
+  if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Confirmer';rstTimer=setTimeout(()=>{b.classList.remove('armed');b.textContent='Réinitialiser'},3000);return}
+  clearTimeout(rstTimer);b.classList.remove('armed');b.textContent='Réinitialiser';
+  st={...DEFAULTS};
+  try{localStorage.setItem('xt5-top',JSON.stringify(st))}catch(e){}
+  document.querySelectorAll('#fsteps .chk').forEach(c=>c.setAttribute('aria-pressed','false'));
+  const d=document.querySelector('details');if(d)d.open=false;
+  apply();window.scrollTo({top:0,behavior:'smooth'});
+};
 apply();
 })();
 </script>
