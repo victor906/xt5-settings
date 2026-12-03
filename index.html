@@ -91,6 +91,26 @@ ul.tips{margin:14px 0 0;padding-left:1.1em;font-size:.88rem}
 .chk span{display:block;font-size:.8rem;color:var(--dim);margin-top:2px}
 .fbase{font-size:.78rem;color:var(--dim);margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
 ul.tips li+li{margin-top:5px}
+.psec{margin-top:18px}
+.pbtn{display:block;text-align:center;border:1px solid var(--fg);padding:10px 12px;font-size:.88rem;letter-spacing:.04em;cursor:pointer}
+.pbtn:hover{background:var(--fg);color:var(--bg)}
+.psec:focus-within .pbtn{outline:2px solid var(--fg);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.perr{font-size:.84rem;border:1px solid var(--fg);padding:8px 10px;margin:10px 0 0}
+.pres{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;margin-top:12px;border:1px solid var(--line);padding:12px}
+.pres img{width:88px;height:88px;object-fit:cover;display:block}
+.phead{min-width:0}
+.phead small{display:block;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.pvals{font-size:1rem;font-weight:500;font-variant-numeric:tabular-nums;margin-top:2px}
+.pmeta{font-size:.76rem;color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
+.pchk{grid-column:1/-1;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:.86rem}
+.pchk li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.pchk i{font-style:normal;width:16px;height:16px;border:1px solid var(--fg);display:grid;place-items:center;font-size:.66rem;margin-top:2px}
+.pchk li.bad i{background:var(--fg);color:var(--bg)}
+.pchk li.info i{border-color:var(--dim);color:var(--dim)}
+.pact{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.pnote{font-size:.74rem;color:var(--dim);margin:8px 0 0}
 footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 </style>
 
@@ -114,6 +134,19 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
     <div class="flags" id="flags"></div>
   </div>
   <div class="warn" id="warn" hidden></div>
+
+  <section class="psec" aria-label="Analyse d'une photo">
+    <label class="pbtn" for="photoIn">Analyser une photo</label>
+    <input type="file" id="photoIn" class="vh" accept="image/jpeg,image/*">
+    <p class="perr" id="perr" hidden></p>
+    <div class="pres" id="pres" hidden>
+      <img id="pimg" alt="Photo analysée">
+      <div class="phead"><small>Photo analysée</small><div class="pvals" id="pvals"></div><div class="pmeta" id="pmeta"></div></div>
+      <ul class="pchk" id="pchk"></ul>
+      <div class="pact"><button type="button" class="btn ghost" id="plight" hidden>Utiliser cette lumière</button><button type="button" class="btn ghost" id="pclear">Fermer l'analyse</button></div>
+    </div>
+    <p class="pnote">Choisissez une photo JPEG prise avec le X-T5 : les molettes se placent sur ses réglages et l'application les compare aux conseils. La photo reste sur votre téléphone.</p>
+  </section>
 
   <section><h2>Objectif</h2><select id="lens" aria-label="Objectif"></select></section>
   <section><h2>Scène</h2><div class="opts" id="scenes"></div></section>
@@ -523,8 +556,138 @@ function apply(){
   }
   $('#tips').replaceChildren(...tips.map(s=>{const li=document.createElement('li');li.textContent=s;return li}));
   try{localStorage.setItem('xt5-top',JSON.stringify(st))}catch(e){}
+  if(photo){cur=photoToCur(photo.x);renderPhoto()}
   paint();
 }
+
+
+/* ---------- Analyse d'une photo : lecture EXIF + MakerNote Fujifilm, entièrement locale ---------- */
+let photo=null;
+function readIFD(v,off,base,le){
+  const SZ=[0,1,1,2,4,8,1,1,2,4,8,4,8],out={};
+  if(off<0||off+2>v.byteLength)return out;
+  const n=v.getUint16(off,le);
+  for(let i=0;i<n;i++){
+    const e=off+2+i*12;if(e+12>v.byteLength)break;
+    const tag=v.getUint16(e,le),type=v.getUint16(e+2,le),cnt=v.getUint32(e+4,le),size=(SZ[type]||1)*cnt;
+    const q=size>4?base+v.getUint32(e+8,le):e+8;
+    if(q<0||q+size>v.byteLength)continue;
+    let val;
+    if(type===2){let t='';for(let k=0;k<cnt;k++){const c=v.getUint8(q+k);if(!c)break;t+=String.fromCharCode(c)}val=t.trim()}
+    else if(type===3)val=v.getUint16(q,le);
+    else if(type===4)val=v.getUint32(q,le);
+    else if(type===9)val=v.getInt32(q,le);
+    else if(type===5){const d=v.getUint32(q+4,le);val=d?v.getUint32(q,le)/d:0}
+    else if(type===10){const d=v.getInt32(q+4,le);val=d?v.getInt32(q,le)/d:0}
+    else if(type===1)val=v.getUint8(q);
+    else val={off:q,len:size};
+    out[tag]=val;
+  }
+  return out;
+}
+function parseExif(buf){
+  const v=new DataView(buf);
+  if(v.byteLength<4||v.getUint16(0)!==0xFFD8)throw new Error('format');
+  let o=2;
+  while(o+10<v.byteLength){
+    const m=v.getUint16(o);if((m&0xFF00)!==0xFF00)break;
+    const len=v.getUint16(o+2);
+    if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+      const t=o+10,le=v.getUint16(t)===0x4949;
+      const ifd0=readIFD(v,t+v.getUint32(t+4,le),t,le);
+      const ex=ifd0[0x8769]?readIFD(v,t+ifd0[0x8769],t,le):{};
+      let mk={};const mn=ex[0x927C];
+      if(mn&&mn.off!=null&&mn.off+12<=v.byteLength&&v.getUint32(mn.off)===0x46554A49)mk=readIFD(v,mn.off+v.getUint32(mn.off+8,true),mn.off,true);
+      return {model:ifd0[0x0110]||'',t:ex[0x829A],N:ex[0x829D],iso:ex[0x8827],f:ex[0x920A],f35:ex[0xA405],bias:ex[0x9204]||0,prog:ex[0x8822],flash:ex[0x9209],date:ex[0x9003]||'',lensModel:ex[0xA434]||'',film:mk[0x1401],sat:mk[0x1003]};
+    }
+    if(m===0xFFDA)break;
+    o+=2+len;
+  }
+  return null;
+}
+const FILM={0:'Provia',0x100:'Studio Portrait',0x110:'Studio Portrait',0x120:'Astia',0x130:'Studio Portrait',0x200:'Velvia',0x300:'Studio Portrait',0x400:'Velvia',0x500:'Pro Neg. Std',0x501:'Pro Neg. Hi',0x600:'Classic Chrome',0x700:'Eterna',0x800:'Classic Neg.',0x900:'Eterna Bleach Bypass',0xa00:'Nostalgic Neg.',0xb00:'Reala Ace'};
+function filmName(x){
+  if(x.sat!=null&&x.sat>=0x500&&x.sat<=0x503)return 'Acros';
+  if(x.sat!=null&&((x.sat>=0x300&&x.sat<=0x303)||x.sat===0x310))return 'Monochrome';
+  return x.film!=null?FILM[x.film]||null:null;
+}
+function matchLens(model){
+  const m=/(\d+)(?:-(\d+))?\s*mm/i.exec(model||'');if(!m)return null;
+  const a=+m[1],b=+(m[2]||m[1]),fm=/F\s*(\d+(?:\.\d+)?)/i.exec(model),fw=fm?+fm[1]:null;
+  const c=LENSES.filter(l=>l.min===a&&l.max===b);if(!c.length)return null;
+  if(c.length>1&&fw)c.sort((p,q)=>Math.abs(p.fw-fw)-Math.abs(q.fw-fw));
+  return c[0];
+}
+function photoToCur(x){
+  const L=lens(),fl=focals(L),t=x.t;let sh=0,fine=0;const tT=near(TV,t,o=>o.t);
+  if(t>=1/4000*.97&&t<=1.05){sh=near(SH_V,t);fine=clamp(Math.round(3*log2(SH_V[sh]/t)),-2,2)}
+  return {...cur,f:fl[near(fl,x.f||fl[0])],Ni:near(APS,x.N),sh,fine,tT,ii:near(ISO_V,Math.max(125,x.iso)),ei:clamp(Math.round((x.bias||0)*3)+9,0,18)};
+}
+function renderPhoto(){
+  const x=photo.x,sc=scene(),lt=LIGHTS.find(l=>l.id===st.light)||LIGHTS[0];
+  $('#pres').hidden=false;$('#pimg').src=photo.url;
+  const eq=x.f35||(x.f?x.f*1.5:null),lab=TV[near(TV,x.t,o=>o.t)].l;
+  const dm=/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(x.date);
+  $('#pvals').textContent=`${fN(Math.round(x.N*10)/10)} · ${lab} · ISO ${x.iso}${x.f?' · '+Math.round(x.f)+' mm':''}${Math.abs(x.bias)>.05?' · '+fC(x.bias):''}`;
+  $('#pmeta').textContent=[x.model||'Appareil inconnu',x.lensModel,dm?`${dm[3]}/${dm[2]}/${dm[1]} ${dm[4]}:${dm[5]}`:''].filter(Boolean).join(' · ');
+  const C=[],ok=t=>C.push(['ok','✓',t]),bad=t=>C.push(['bad','!',t]),info=t=>C.push(['info','·',t]);
+  if(x.model&&!/X-T5/i.test(x.model))info(`Photo prise avec ${x.model} : les conseils restent indicatifs.`);
+  /* exposition comparée au conseil */
+  const phEV=log2(x.N*x.N/x.t)-log2(x.iso/100);
+  const recT=rec.sh===0?TV[rec.tT].t:SH_V[rec.sh]*Math.pow(2,-rec.fine/3);
+  const d=phEV-(log2(APS[rec.Ni]**2/recT)-log2(ISO_V[rec.ii]/100));
+  if(Math.abs(d)<.4)ok(`Exposition proche du réglage conseillé pour « ${lt.name} ».`);
+  else info(`Réglages ${fC(Math.abs(d)).slice(1)} IL plus ${d>0?'sombres':'clairs'} que le conseil pour « ${lt.name} » : normal si la lumière était différente.`);
+  photo.light=null;
+  if(x.prog!==1&&!((x.flash||0)&1)){
+    const ev=phEV+(x.bias||0),L2=LIGHTS.reduce((a,b)=>Math.abs(b.ev-ev)<Math.abs(a.ev-ev)?b:a);
+    photo.light=L2;info(`Lumière mesurée par l'appareil : IL ${String(Math.round(ev*2)/2).replace('.',',')}, proche de « ${L2.name} ».`);
+  }
+  $('#plight').hidden=!photo.light||photo.light.id===st.light;
+  if(photo.light)$('#plight').textContent=`Utiliser « ${photo.light.name} »`;
+  /* netteté : sujet, bougé, étoiles */
+  if(sc.motion)(x.t>1.06/sc.motion?bad(`${lab} : trop lent pour figer le sujet (1/${sc.motion} conseillé).`):ok('Vitesse suffisante pour figer le sujet.'));
+  if(eq&&st.support==='hand'&&!sc.tripod)(x.t>8/eq*1.06?bad(`${lab} à ${Math.round(eq)} mm équivalent : risque de flou de bougé à main levée.`):ok('Pas de risque de bougé à main levée.'));
+  if(sc.id==='astro'&&eq&&x.t>300/eq*1.03)bad(`Pose trop longue : étoiles un peu allongées (maximum ≈ ${Math.floor(300/eq)} s à cette focale).`);
+  /* bruit */
+  if(x.iso>6400)bad(`ISO ${x.iso} : bruit marqué.`);else if(x.iso>3200)info(`ISO ${x.iso} : grain visible.`);else if(x.iso>800)ok(`ISO ${x.iso} : bruit discret.`);else ok(`ISO ${x.iso} : bruit négligeable.`);
+  /* ouverture */
+  const want=rec.D?rec.D.N:sc.N;
+  if(typeof want==='number'){
+    if(want<=2.8&&x.N>want*1.6)bad(`${fN(Math.round(x.N*10)/10)} : arrière-plan moins flou que conseillé (${fN(want)}).`);
+    else if(want>=8&&x.N<want/1.6)bad(`${fN(Math.round(x.N*10)/10)} : profondeur de champ courte pour cette scène (${fN(want)} conseillé).`);
+    else ok('Ouverture adaptée à la scène.');
+  }else{
+    const mx=maxAp(lens(),x.f||lens().min);
+    if(x.N>mx*1.6)info('Diaphragme fermé : en ouvrant davantage, vous gagniez en vitesse ou en ISO.');else ok('Ouverture adaptée à la scène.');
+  }
+  if(x.N>=16)info('f/16 et au-delà : léger adoucissement par diffraction.');
+  if((x.flash||0)&1)info('Flash déclenché : l\'exposition dépend surtout du flash.');
+  const fm=filmName(x);
+  if(fm)(sc.film.toLowerCase().includes(fm.toLowerCase().split(' ')[0])?ok(`Simulation ${fm}, celle conseillée.`):info(`Simulation ${fm} (conseillée : ${sc.film}).`));
+  $('#pchk').replaceChildren(...C.map(([c,m,t])=>{const li=document.createElement('li');li.className=c;const i=document.createElement('i');i.textContent=m;const sp=document.createElement('span');sp.textContent=t;li.append(i,sp);return li}));
+}
+function closePhoto(){if(photo){try{URL.revokeObjectURL(photo.url)}catch(e){}}photo=null;$('#pres').hidden=true;$('#perr').hidden=true}
+$('#photoIn').onchange=async e=>{
+  const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
+  const err=$('#perr');err.hidden=true;
+  try{
+    const x=parseExif(await file.slice(0,1024*1024).arrayBuffer());
+    if(!x||!x.t||!x.N||!x.iso)throw new Error('noexif');
+    closePhoto();
+    photo={x,url:URL.createObjectURL(file)};
+    const m=matchLens(x.lensModel);if(m)st.lens=m.id;
+    apply();
+    $('#cam').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(ex){
+    err.hidden=false;
+    err.textContent=ex&&ex.message==='format'
+      ?'Ce fichier n\'est pas un JPEG. Choisissez une photo JPEG prise avec le X-T5 : les photos HEIC de l\'iPhone ne contiennent pas ces réglages.'
+      :'Aucune information de prise de vue dans ce fichier. Choisissez l\'original transféré par XApp : une capture d\'écran ou une photo envoyée par messagerie a perdu ces informations.';
+  }
+};
+$('#pclear').onclick=()=>{closePhoto();cur={...rec};paint()};
+$('#plight').onclick=()=>{if(photo&&photo.light){st.light=photo.light.id;apply()}};
 
 /* ---------- Construction ---------- */
 drawCamera();
@@ -550,6 +713,7 @@ $('#resetAll').onclick=()=>{
   const b=$('#resetAll');
   if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Confirmer';rstTimer=setTimeout(()=>{b.classList.remove('armed');b.textContent='Réinitialiser'},3000);return}
   clearTimeout(rstTimer);b.classList.remove('armed');b.textContent='Réinitialiser';
+  closePhoto();
   st={...DEFAULTS};
   try{localStorage.setItem('xt5-top',JSON.stringify(st))}catch(e){}
   document.querySelectorAll('#fsteps .chk').forEach(c=>c.setAttribute('aria-pressed','false'));
