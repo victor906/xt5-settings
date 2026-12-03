@@ -195,6 +195,13 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
     </div>
   </section>
 
+  <section><h2>Filtre devant l'objectif</h2>
+    <div class="opts" id="filters">
+      <button type="button" class="opt" data-v="none">Aucun filtre</button>
+      <button type="button" class="opt" data-v="nd">Filtre ND</button>
+    </div>
+  </section>
+
   <section><h2>Rendu</h2>
     <div class="opts" id="looks"></div>
   </section>
@@ -267,7 +274,7 @@ const SCENES=[
    tips:['Deux boîtes à 45° de chaque côté de l\'objet, l\'une un peu plus proche ou plus puissante pour donner du relief.',
      'Éloignez l\'objet du fond coloré (50 cm si possible) : moins d\'ombre portée et pas de reflet coloré sur la tranche.',
      'Balance des blancs personnalisée sur une carte grise posée à la place de l\'objet : la couleur du fond reste fidèle.',
-     'Couvertures brillantes ou boîtes pelliculées : tournez légèrement les boîtes ou ajoutez un filtre polarisant pour supprimer les reflets.',
+     'Couvertures brillantes ou boîtes pelliculées : tournez légèrement les boîtes ou déplacez les lumières jusqu\'à ce que le reflet disparaisse.',
      'Retardateur 2 s et obturateur électronique : aucune vibration sur le trépied.',
      'Si vos boîtes sont des flashs : 1/250, ISO 125 et l\'ouverture conseillée, puis réglez la puissance des flashs au lieu de la vitesse.']},
 ];
@@ -354,7 +361,11 @@ const FOCUS={
     ['Très près (sous 15 cm) : passez sur M avec la mise en évidence.','À cette distance, l\'AF peut chercher ; déplacer le trépied ou un rail macro est plus précis.']]},
 };
 function renderFocus(){
-  const f=FOCUS[st.scene]||FOCUS.portrait;
+  let f=FOCUS[st.scene]||FOCUS.portrait;
+  if(st.scene==='longexp'&&st.filter!=='nd')f={...f,steps:[
+    ['Faites le point en S sur le sujet.','Avec l\'AF, la netteté est sûre avant de lancer la pose.'],
+    ['Basculez ensuite le sélecteur sur M.','En M, la mise au point est verrouillée : elle ne bougera pas pendant la pose.'],
+    f.steps[2]]};
   document.querySelectorAll('#fswitch span').forEach(x=>x.classList.toggle('on',x.dataset.m===f.m));
   const rows=[['Mode',{S:'AF-S · vue par vue',C:'AF-C · continu',M:'Manuel'}[f.m]],['Zone AF',f.area],['Détection',f.det]];
   if(f.afc)rows.push(['Réglage AF-C',f.afc]);
@@ -364,7 +375,7 @@ function renderFocus(){
     b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');li.appendChild(b);return li}));
 }
 /* ---------- État ---------- */
-const DEFAULTS={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid',look:'neutral'};
+const DEFAULTS={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid',look:'neutral',filter:'none'};
 let st={...DEFAULTS};
 try{const s=JSON.parse(localStorage.getItem('xt5-top')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
 let cur=null, rec=null;
@@ -389,7 +400,10 @@ function solve(){
   if(!sc.longExp)lim=Math.min(lim,30);
   let iso=125,t=N*N*100/(iso*P),nd=0;
   if(sc.longExp&&st.support==='tripod'){
-    if(t<sc.longExp){const k=log2(sc.longExp/t);nd=[3,6,10].find(n=>n>=k-1)||10; /* plus petit filtre donnant au moins la moitié de la pose visée */t*=Math.pow(2,nd)}
+    if(t<sc.longExp&&st.filter==='nd'){const k=log2(sc.longExp/t);nd=[3,6,10].find(n=>n>=k-1)||10; /* plus petit filtre donnant au moins la moitié de la pose visée */t*=Math.pow(2,nd)}
+    else if(t<sc.longExp){ /* sans filtre : on ferme jusqu'à f/16 pour allonger la pose */
+      N=Math.max(N,Math.min(16,Math.sqrt(sc.longExp*iso*P/100)));t=N*N*100/(iso*P);
+      if(t<sc.longExp*.7)warns.push(`Sans filtre, la pose la plus longue ici est ${fT(t)} (f/${String(Math.round(N*10)/10).replace('.',',')}, ISO 125). Pour un vrai effet de flou, attendez le crépuscule ou ajoutez un filtre ND.`)}
   }else{
     if(t>lim){t=lim;iso=N*N*100/(t*P);const cap=sc.isoCap||3200;
       if(iso>cap&&N>Nmin){N=Math.max(Nmin,Math.sqrt(cap*t*P/100));iso=N*N*100/(t*P)}}
@@ -573,6 +587,7 @@ function apply(){
   document.querySelectorAll('#lights .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
   document.querySelectorAll('#iltab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
   document.querySelectorAll('#support .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.support));
+  document.querySelectorAll('#filters .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.filter));
   document.querySelectorAll('#looks .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.look));
   $('#lens').value=st.lens;
   $('#distSec').hidden=!sc.studio;
@@ -585,10 +600,11 @@ function apply(){
   $('#warn').hidden=!rec.warns.length;$('#warn').textContent=rec.warns.join(' ');
   const iso=ISO_V[rec.ii],dr=iso<250?100:iso<500&&sc.dr===400?200:sc.dr;
   const rows=st.look!=='film'
-    ?[['Format','RAW + JPEG fine (RAW compressé sans perte)'],['Simulation','Provia / Standard, effets désactivés (grain, Color Chrome, clarté)'],['Plage dyn.','DR100 : les hautes lumières se récupèrent dans Lightroom'],['Balance',sc.wb+' (modifiable en RAW)'],['Correction',fC(sc.comp)],['Rendu Fujifilm','Dans Lightroom : Profil › '+lrProfile(sc.film)]]
+    ?[['Format','RAW + JPEG fine (RAW compressé sans perte)'],['Simulation','Provia / Standard, effets désactivés : c\'est le rendu neutre du X-T5 (il n\'existe pas de position « sans simulation »). Elle ne touche pas le RAW.'],['Plage dyn.','DR100 : les hautes lumières se récupèrent dans Lightroom'],['Balance',sc.wb+' (modifiable en RAW)'],['Correction',fC(sc.comp)],['Lightroom','Profil Adobe Couleur : aucun rendu de film']]
     :[['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
   $('#sheet').replaceChildren(...rows.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
   let tips=sc.tips;
+  if(sc.longExp&&!rec.nd)tips=['Faites le point en S, puis passez le sélecteur sur M : la mise au point ne bougera plus.','Retardateur 2 s.'];
   if(rec.D){
     const f=rec.f,N=APS[rec.Ni],c=.02,u=Math.max(rec.D.d*1000,(L.wd||0)*1000)+f,m=f/(u-f),dof=2*N*c*(1+m)/(m*m)/10; /* cm */
     const extra=[['Distance',rec.D.name],['Netteté',`≈ ${dof<1?Math.max(1,Math.round(dof*10))+' mm':Math.round(dof)+' cm'} de profondeur à ${fmtD(Math.max(rec.D.d,L.wd||0))}`],['Déclenchement','Retardateur 2 s · obturateur électronique'],['Stabilisation','Désactivée (trépied)']];
@@ -635,8 +651,8 @@ const fS=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*20)/20)).replace
 function lrAdvice(x,s,sc){
   const A=[],add=(k,v,w)=>A.push([k,v,w]),neutral=st.look!=='film';
   const mono=/acros|monochrome/i.test(filmName(x)||'');
-  add('Profil',neutral?`Adobe Couleur, ou ${lrProfile(sc.film)} pour le rendu Fujifilm`:lrProfile(filmName(x)||sc.film),
-    neutral?'Profil › Camera Matching : retrouve le rendu de la simulation sans l\'avoir appliquée à la prise de vue.':'Le profil Camera Matching reproduit la simulation choisie sur le fichier RAW.');
+  add('Profil',neutral?'Adobe Couleur':lrProfile(filmName(x)||sc.film),
+    neutral?'Profil neutre, sans rendu de film : vous partez d\'une base propre.':'Le profil Camera Matching reproduit la simulation choisie sur le fichier RAW.');
   if(s){
     const target={night:72,concert:78,astro:60,sunset:100,longexp:110}[sc.id]||118;
     const stops=Math.max(-2.5,Math.min(2.5,1.6*log2(target/Math.max(4,s.mean))));
@@ -854,6 +870,7 @@ DISTS.forEach(d=>$('#dists').appendChild(opt(d.name,{id:d.id},()=>{st.dist=d.id;
 LENSES.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;$('#lens').appendChild(o)});
 $('#lens').onchange=e=>{st.lens=e.target.value;apply()};
 document.querySelectorAll('#support .opt').forEach(b=>b.onclick=()=>{st.support=b.dataset.v;apply()});
+document.querySelectorAll('#filters .opt').forEach(b=>b.onclick=()=>{st.filter=b.dataset.v;apply()});
 $('#reset').onclick=()=>{cur={...rec};paint()};
 /* Réinitialisation complète : deux appuis pour éviter un effacement par erreur */
 let rstTimer=null;
