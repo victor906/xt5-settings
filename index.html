@@ -111,6 +111,13 @@ ul.tips li+li{margin-top:5px}
 .pact{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
 .pnote{font-size:.74rem;color:var(--dim);margin:8px 0 0}
+.lr{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+.lr small{display:block;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.plr{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:.88rem}
+.plr b{font-weight:600}
+.plr em{font-style:normal;font-variant-numeric:tabular-nums;margin-left:6px}
+.plr span{display:block;font-size:.78rem;color:var(--dim);margin-top:1px}
+.lrnote{font-size:.72rem;color:var(--dim);margin:10px 0 0}
 footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
 </style>
 
@@ -143,6 +150,7 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
       <img id="pimg" alt="Photo analysée">
       <div class="phead"><small>Photo analysée</small><div class="pvals" id="pvals"></div><div class="pmeta" id="pmeta"></div></div>
       <ul class="pchk" id="pchk"></ul>
+      <div class="lr"><small>Retouche Lightroom</small><ul class="plr" id="plr"></ul><p class="lrnote">Valeurs de départ calculées sur le JPEG, à ajuster à l'œil. Elles s'appliquent aussi au fichier RAW.</p></div>
       <div class="pact"><button type="button" class="btn ghost" id="plight" hidden>Utiliser cette lumière</button><button type="button" class="btn ghost" id="pclear">Fermer l'analyse</button></div>
     </div>
     <p class="pnote">Choisissez une photo JPEG prise avec le X-T5 : les molettes se placent sur ses réglages et l'application les compare aux conseils. La photo reste sur votre téléphone.</p>
@@ -157,6 +165,10 @@ footer{margin-top:28px;font-size:.74rem;color:var(--dim)}
       <button type="button" class="opt" data-v="hand">Main levée</button>
       <button type="button" class="opt" data-v="tripod">Trépied</button>
     </div>
+  </section>
+
+  <section><h2>Rendu</h2>
+    <div class="opts" id="looks"></div>
   </section>
 
   <section id="focusSec"><h2>Mise au point</h2>
@@ -324,7 +336,7 @@ function renderFocus(){
     b.onclick=()=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');li.appendChild(b);return li}));
 }
 /* ---------- État ---------- */
-const DEFAULTS={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid'};
+const DEFAULTS={scene:'portrait',light:'shade',lens:'xf18-55',support:'hand',dist:'mid',look:'neutral'};
 let st={...DEFAULTS};
 try{const s=JSON.parse(localStorage.getItem('xt5-top')||'null');if(s&&s.scene)st={...st,...s}}catch(e){}
 let cur=null, rec=null;
@@ -532,6 +544,7 @@ function apply(){
   document.querySelectorAll('#scenes .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.scene));
   document.querySelectorAll('#lights .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.light));
   document.querySelectorAll('#support .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.support));
+  document.querySelectorAll('#looks .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.look));
   $('#lens').value=st.lens;
   $('#distSec').hidden=!sc.studio;
   if(sc.studio)document.querySelector('details').open=true;
@@ -542,7 +555,9 @@ function apply(){
   fillStrip('zoom',focals(L).map(String));
   $('#warn').hidden=!rec.warns.length;$('#warn').textContent=rec.warns.join(' ');
   const iso=ISO_V[rec.ii],dr=iso<250?100:iso<500&&sc.dr===400?200:sc.dr;
-  const rows=[['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
+  const rows=st.look!=='film'
+    ?[['Format','RAW + JPEG fine (RAW compressé sans perte)'],['Simulation','Provia / Standard, effets désactivés (grain, Color Chrome, clarté)'],['Plage dyn.','DR100 : les hautes lumières se récupèrent dans Lightroom'],['Balance',sc.wb+' (modifiable en RAW)'],['Correction',fC(sc.comp)],['Rendu Fujifilm','Dans Lightroom : Profil › '+lrProfile(sc.film)]]
+    :[['Film',sc.film],['Plage dyn.','DR'+dr],['Balance',sc.wb],['Correction',fC(sc.comp)]];
   $('#sheet').replaceChildren(...rows.flatMap(([k,v])=>{const a=document.createElement('dt');a.textContent=k;const b=document.createElement('dd');b.textContent=v;return [a,b]}));
   let tips=sc.tips;
   if(rec.D){
@@ -560,6 +575,92 @@ function apply(){
   paint();
 }
 
+
+
+/* ---------- Rendu et conseils Lightroom ---------- */
+const LOOKS=[{id:'neutral',name:'Classique · retouche Lightroom'},{id:'film',name:'Simulations Fujifilm'}];
+const LR_PROFILES={velvia:'Camera Velvia/Vivid',astia:'Camera ASTIA/Soft',provia:'Camera PROVIA/Standard','classic chrome':'Camera Classic Chrome','classic neg.':'Camera Classic Negative',acros:'Camera ACROS',eterna:'Camera ETERNA/Cinema','pro neg. std':'Camera PRO Neg. Std','pro neg. hi':'Camera PRO Neg. Hi'};
+function lrProfile(film){
+  const f=(film||'').toLowerCase();
+  const k=Object.keys(LR_PROFILES).sort((a,b)=>b.length-a.length).find(k=>f.startsWith(k));
+  return LR_PROFILES[k||'provia'];
+}
+async function imageStats(url){
+  const img=new Image();img.src=url;await img.decode();
+  const w=256,h=Math.max(1,Math.round(256*img.naturalHeight/img.naturalWidth));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,hist=new Uint32Array(256);
+  let n=0,sum=0,hi=0,lo=0,R=0,G=0,B=0,m=0,sat=0;
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],gg=d[i+1],b=d[i+2],L=.2126*r+.7152*gg+.0722*b,mx=Math.max(r,gg,b),mi=Math.min(r,gg,b);
+    hist[Math.min(255,L|0)]++;sum+=L;n++;
+    if(mx>=250)hi++;if(L<=6)lo++;
+    if(L>40&&L<215){R+=r;G+=gg;B+=b;m++}
+    sat+=mx?(mx-mi)/mx:0;
+  }
+  const pct=q=>{let a=0;for(let k=0;k<256;k++){a+=hist[k];if(a>=q*n)return k}return 255};
+  return {mean:sum/n,hi:hi/n,lo:lo/n,p2:pct(.02),p98:pct(.98),r:m?R/m:0,g:m?G/m:0,b:m?B/m:0,sat:sat/n};
+}
+const fS=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*20)/20)).replace('.',',');
+function lrAdvice(x,s,sc){
+  const A=[],add=(k,v,w)=>A.push([k,v,w]),neutral=st.look!=='film';
+  const mono=/acros|monochrome/i.test(filmName(x)||'');
+  add('Profil',neutral?`Adobe Couleur, ou ${lrProfile(sc.film)} pour le rendu Fujifilm`:lrProfile(filmName(x)||sc.film),
+    neutral?'Profil › Camera Matching : retrouve le rendu de la simulation sans l\'avoir appliquée à la prise de vue.':'Le profil Camera Matching reproduit la simulation choisie sur le fichier RAW.');
+  if(s){
+    const target={night:72,concert:78,astro:60,sunset:100,longexp:110}[sc.id]||118;
+    const stops=Math.max(-2.5,Math.min(2.5,1.6*log2(target/Math.max(4,s.mean))));
+    if(Math.abs(stops)>=.2)add('Exposition',fS(stops),stops>0?'L\'image est plus sombre que la moyenne attendue pour cette scène.':'L\'image est plus claire que la moyenne attendue pour cette scène.');
+    if(s.hi>.02)add('Hautes lumières','−60','Environ '+Math.round(s.hi*100)+' % de l\'image touche le blanc : récupérez le détail.');
+    else if(s.hi>.005)add('Hautes lumières','−30','Quelques zones claires proches du blanc.');
+    if(s.hi>.02)add('Blancs','−15','Complète la récupération des hautes lumières.');
+    if(!['night','astro','concert'].includes(sc.id)){
+      if(s.lo>.08)add('Ombres','+40','Environ '+Math.round(s.lo*100)+' % de l\'image est presque noire : débouchez les ombres.');
+      else if(s.lo>.03)add('Ombres','+20','Ombres un peu denses.');
+    }
+    if(s.p98-s.p2<140){add('Blancs / Noirs','+15 / −15','Image un peu terne : Maj + double-clic sur Blancs et Noirs règle les extrêmes automatiquement.');
+      if(['landscape','longexp','astro','archi'].includes(sc.id))add('Correction du voile','+10 à +20','Redonne du contraste au ciel et aux lointains.');}
+    const avg=(s.r+s.g+s.b)/3||1,warm=(s.r-s.b)/avg,gm=(s.g-(s.r+s.b)/2)/avg;
+    if(!mono&&!sc.studio){
+      if(warm>.18&&sc.id!=='sunset')add('Température','−300 à −600 K','Dominante chaude (orange) dans les tons moyens.');
+      else if(warm<-.08)add('Température','+300 à +600 K','Dominante froide (bleue) dans les tons moyens.');
+      if(gm>.06)add('Teinte','+5 à +15','Dominante verte : poussez vers le magenta.');
+      else if(gm<-.06)add('Teinte','−5 à −15','Dominante magenta : poussez vers le vert.');
+    }
+    if(!mono){
+      if(s.sat<.18)add('Vibrance','+15','Couleurs un peu ternes : la vibrance renforce les teintes faibles sans saturer la peau.');
+      else if(s.sat>.55)add('Saturation','−10','Couleurs déjà très saturées.');
+    }
+  }
+  if(sc.studio)add('Balance des blancs','Pipette sur la carte grise','Puis Mélangeur de couleurs (TSL) pour ajuster la teinte exacte du fond coloré.');
+  if(x.iso>=6400)add('Débruitage','IA, intensité 50','Détail › Débruitage : très efficace sur les RAF à ISO élevé.');
+  else if(x.iso>=1600)add('Réduction du bruit','Luminance 15 à 30','Lisse le grain sans trop perdre de détail.');
+  const sharp={portrait:['Gain 25, Masquage 60','Le masquage épargne la peau et ne renforce que les contours.'],kids:['Gain 30, Masquage 50',''],landscape:['Gain 50, Masquage 30','Fait ressortir les textures.'],archi:['Gain 50, Masquage 30',''],studio:['Gain 50, Masquage 40','Lettres et textures des couvertures plus nettes.'],macro:['Gain 45, Masquage 40',''],birds:['Gain 55, Masquage 50','Plumes plus nettes après recadrage.'],sport:['Gain 40, Masquage 40','']}[sc.id]||['Gain 40, Masquage 30',''];
+  add('Netteté',sharp[0],sharp[1]||'Détail › Netteté.');
+  const mask={
+    portrait:['Masque Personnes','Visage et peau : Texture −10. Iris : Clarté +10.'],
+    kids:['Masque Personnes','Visage : Texture −10, Exposition +0,2.'],
+    landscape:['Masque Ciel','Hautes lumières −30, Correction du voile +10 sur le ciel.'],
+    longexp:['Masque Ciel','Hautes lumières −30 pour garder le relief des nuages.'],
+    sunset:['Masque Ciel','Saturation +10 et Température +200 K pour renforcer les couleurs.'],
+    night:['Masque linéaire','Hautes lumières −50 sur les enseignes et réverbères.'],
+    concert:['Masque Sujet','Exposition +0,3 sur l\'artiste pour le détacher du fond.'],
+    astro:['Masque Ciel','Clarté +15, Correction du voile +20, Température vers 3900 K.'],
+    birds:['Masque Sujet','Texture +15 sur l\'oiseau, recadrage pour le placer au tiers.'],
+    studio:['Masque Sujet','Exposition et Clarté ajustées sur l\'objet seul, sans toucher au fond.'],
+    macro:['Masque Sujet','Texture +10 sur le sujet, fond légèrement assombri.'],
+  }[sc.id];
+  if(mask)add(mask[0],'',mask[1]);
+  add('Corrections de l\'objectif','Supprimer l\'aberration chromatique','La correction de distorsion Fujifilm est déjà appliquée automatiquement aux fichiers RAF.');
+  return A;
+}
+function renderLR(){
+  const A=lrAdvice(photo.x,photo.stats,scene());
+  $('#plr').replaceChildren(...A.map(([k,v,w])=>{const li=document.createElement('li');const b=document.createElement('b');b.textContent=k;li.appendChild(b);
+    if(v){const e=document.createElement('em');e.textContent=v;li.appendChild(e)}
+    if(w){const sp=document.createElement('span');sp.textContent=w;li.appendChild(sp)}return li}));
+}
 
 /* ---------- Analyse d'une photo : lecture EXIF + MakerNote Fujifilm, entièrement locale ---------- */
 let photo=null;
@@ -640,7 +741,7 @@ function renderPhoto(){
   else info(`Réglages ${fC(Math.abs(d)).slice(1)} IL plus ${d>0?'sombres':'clairs'} que le conseil pour « ${lt.name} » : normal si la lumière était différente.`);
   photo.light=null;
   if(x.prog!==1&&!((x.flash||0)&1)){
-    const ev=phEV+(x.bias||0),L2=LIGHTS.reduce((a,b)=>Math.abs(b.ev-ev)<Math.abs(a.ev-ev)?b:a);
+    const ev=phEV+(x.bias||0),L2=LIGHTS.filter(l=>sc.studio||l.id!=='softbox').reduce((a,b)=>Math.abs(b.ev-ev)<Math.abs(a.ev-ev)?b:a);
     photo.light=L2;info(`Lumière mesurée par l'appareil : IL ${String(Math.round(ev*2)/2).replace('.',',')}, proche de « ${L2.name} ».`);
   }
   $('#plight').hidden=!photo.light||photo.light.id===st.light;
@@ -664,8 +765,12 @@ function renderPhoto(){
   if(x.N>=16)info('f/16 et au-delà : léger adoucissement par diffraction.');
   if((x.flash||0)&1)info('Flash déclenché : l\'exposition dépend surtout du flash.');
   const fm=filmName(x);
-  if(fm)(sc.film.toLowerCase().includes(fm.toLowerCase().split(' ')[0])?ok(`Simulation ${fm}, celle conseillée.`):info(`Simulation ${fm} (conseillée : ${sc.film}).`));
+  if(fm){
+    if(st.look!=='film')(fm==='Provia'?ok('Simulation Provia neutre : idéale avant la retouche.'):info(`Simulation ${fm} : elle ne s'applique qu'au JPEG, Lightroom ne la reprend pas sur le RAW.`));
+    else(sc.film.toLowerCase().includes(fm.toLowerCase().split(' ')[0])?ok(`Simulation ${fm}, celle conseillée.`):info(`Simulation ${fm} (conseillée : ${sc.film}).`));
+  }
   $('#pchk').replaceChildren(...C.map(([c,m,t])=>{const li=document.createElement('li');li.className=c;const i=document.createElement('i');i.textContent=m;const sp=document.createElement('span');sp.textContent=t;li.append(i,sp);return li}));
+  renderLR();
 }
 function closePhoto(){if(photo){try{URL.revokeObjectURL(photo.url)}catch(e){}}photo=null;$('#pres').hidden=true;$('#perr').hidden=true}
 $('#photoIn').onchange=async e=>{
@@ -676,6 +781,7 @@ $('#photoIn').onchange=async e=>{
     if(!x||!x.t||!x.N||!x.iso)throw new Error('noexif');
     closePhoto();
     photo={x,url:URL.createObjectURL(file)};
+    try{photo.stats=await imageStats(photo.url)}catch(e){photo.stats=null}
     const m=matchLens(x.lensModel);if(m)st.lens=m.id;
     apply();
     $('#cam').scrollIntoView({behavior:'smooth',block:'start'});
@@ -702,6 +808,7 @@ const nd=document.createElement('b');nd.className='needle';nd.id='needle';scale.
 const opt=(label,attrs,fn)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=label;Object.assign(b.dataset,attrs);b.onclick=fn;return b};
 SCENES.forEach(s=>$('#scenes').appendChild(opt(s.name,{id:s.id},()=>{st.scene=s.id;st.light=s.light;if(s.longExp||s.id==='astro'||s.tripod)st.support='tripod';apply()})));
 LIGHTS.forEach(l=>$('#lights').appendChild(opt(l.name,{id:l.id},()=>{st.light=l.id;apply()})));
+LOOKS.forEach(l=>$('#looks').appendChild(opt(l.name,{id:l.id},()=>{st.look=l.id;apply()})));
 DISTS.forEach(d=>$('#dists').appendChild(opt(d.name,{id:d.id},()=>{st.dist=d.id;apply()})));
 LENSES.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=l.name;$('#lens').appendChild(o)});
 $('#lens').onchange=e=>{st.lens=e.target.value;apply()};

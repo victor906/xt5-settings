@@ -26,6 +26,8 @@ L'icône (molette blanche sur fond noir) et le nom « X-T5 » apparaissent, et l
 - Scène « Studio produit » pour livres et boîtes avec deux boîtes à lumière et fond coloré : distance de 5 cm à 1,5 m, profondeur de champ, alerte de distance minimale de mise au point, conseils d'éclairage et de balance des blancs.
 - Section « Mise au point » propre au X-T5 pour chaque scène : position du sélecteur S/C/M, mode et zone AF, détection de sujet, réglage AF-C personnalisé, et une liste d'actions à cocher avec l'explication de chacune.
 - « Analyser une photo » : lit les réglages enregistrés dans un JPEG du X-T5 (ouverture, vitesse, ISO, focale, objectif, simulation de film), place les molettes dessus et les compare aux conseils de la scène. Tout se fait sur le téléphone, rien n'est envoyé.
+- Rendu « Classique · retouche Lightroom » par défaut : RAW + JPEG, Provia neutre sans effets, DR100 ; le rendu Fujifilm se retrouve dans Lightroom avec les profils Camera Matching. Option « Simulations Fujifilm » pour appliquer les simulations à la prise de vue.
+- Conseils de retouche Lightroom avec l'analyse de photo, calculés sur les pixels de l'image : profil, exposition, hautes lumières, ombres, blancs et noirs, température et teinte, vibrance, bruit, netteté, masques selon la scène, corrections de l'objectif.
 - Détails repliés : mise au point, simulation de film, plage dynamique, balance des blancs, conseils.
 
 ## Limites
