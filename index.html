@@ -182,7 +182,7 @@ const SCENES=[
    tips:['Oiseau posé : 1/500 suffit.']},
   {id:'macro',name:'Macro',eq:120,N:8,motion:250,comp:0,light:'shade',af:'M · focus peaking',film:'Provia',dr:100,wb:'Auto',
    tips:['Avancez le boîtier plutôt que la bague de mise au point.']},
-  {id:'night',name:'Nuit',eq:35,N:'max',comp:-0.33,light:'night',keepAp:1,isoCap:6400,af:'AF-S · point unique',film:'Classic Neg.',dr:200,wb:'Auto',
+  {id:'night',name:'Nuit',eq:35,N:'max',motion:30,comp:-0.33,light:'night',keepAp:1,isoCap:6400,af:'AF-S · point unique',film:'Classic Neg.',dr:200,wb:'Auto',
    tips:['Appuyez-vous contre un mur pour gagner en stabilité.']},
   {id:'concert',name:'Concert',eq:85,N:'max',motion:250,comp:-0.67,light:'stage',keepAp:1,isoCap:12800,af:'AF-C · détection visage',film:'Acros',dr:200,wb:'Auto',
    tips:['Mesure spot : les projecteurs trompent la mesure.']},
@@ -316,7 +316,7 @@ function solve(){
   if(!sc.longExp)lim=Math.min(lim,30);
   let iso=125,t=N*N*100/(iso*P),nd=0;
   if(sc.longExp&&st.support==='tripod'){
-    if(t<sc.longExp){const k=log2(sc.longExp/t);nd=k<=3.5?3:k<=6.5?6:10;t*=Math.pow(2,nd)}
+    if(t<sc.longExp){const k=log2(sc.longExp/t);nd=[3,6,10].find(n=>n>=k-1)||10; /* plus petit filtre donnant au moins la moitié de la pose visée */t*=Math.pow(2,nd)}
   }else{
     if(t>lim){t=lim;iso=N*N*100/(t*P);const cap=sc.isoCap||3200;
       if(iso>cap&&N>Nmin){N=Math.max(Nmin,Math.sqrt(cap*t*P/100));iso=N*N*100/(t*P)}}
@@ -326,21 +326,19 @@ function solve(){
   if(!sc.studio&&sc.eq/1.5>L.max*1.2)warns.push(`Objectif trop court : idéalement ${Math.round(sc.eq/1.5)} mm.`);
   let Ni=near(APS,N);const Nm=apMinIdx(L,f);if(Ni<Nm)Ni=Nm;N=APS[Ni];
   const Pnd=P/Math.pow(2,nd);
-  /* vitesse : position entière de la molette si possible, sinon T */
-  let sh=0,tT=near(TV,t,x=>x.t);
-  if(t>=1/4000*.8&&t<=1.2){
-    sh=near(SH_V,t);
-    if(SH_V[sh]>lim*1.06&&sh<SH_V.length-1)sh++;
-    let is=N*N*100/(SH_V[sh]*Pnd);
-    while(is<112&&sh<SH_V.length-1){sh++;is=N*N*100/(SH_V[sh]*Pnd)}
-    iso=is;
-  }else{iso=N*N*100/(TV[tT].t*Pnd)}
+  /* vitesse au 1/3 d'IL le plus proche, jamais plus lente que la limite (bougé, sujet, étoiles) :
+     molette des vitesses + crans de la molette arrière (±2/3), ou T hors de la plage 1 s – 1/4000 */
+  let tT=near(TV,t,x=>x.t);
+  while(isFinite(lim)&&TV[tT].t>lim*1.03&&tT>0)tT--;
+  const t3=TV[tT].t;let sh=0,fine=0;
+  if(t3>=1/4000*.97&&t3<=1.05){sh=near(SH_V,t3);fine=clamp(Math.round(3*log2(SH_V[sh]/t3)),-2,2)}
+  iso=N*N*100/(t3*Pnd);
   if(iso>12800*1.2)warns.push('Lumière insuffisante : trépied, flash ou source plus proche.');
   if(sc.studio&&L.wd>D.min+.005)warns.push(L.id==='xf80m'?`Le XF 80 Macro fait le point jusqu'à ${fmtD(L.wd)} de sa lentille avant : en dessous, ajoutez une bague allonge (MCEX-11 ou 16).`:`Cet objectif ne fait pas le point à moins de ${fmtD(L.wd)} de sa lentille avant : plus près, prenez le XF 80 Macro ou des bagues allonge.`);
   if(sc.tripod&&st.support!=='tripod')warns.push('En studio, posez l\'appareil sur un trépied.');
   const ii=near(ISO_V,Math.min(12800,Math.max(125,iso)));
   const ei=EV_V.findIndex(v=>Math.abs(v-sc.comp)<.1);
-  return {f,Ni,sh,tT,ii,ei:ei<0?9:ei,nd,warns,D:sc.studio?D:null};
+  return {f,Ni,sh,fine,tT,ii,ei:ei<0?9:ei,nd,warns,D:sc.studio?D:null};
 }
 
 /* ---------- Dessin de l'appareil ---------- */
@@ -454,15 +452,15 @@ function hitRear(){
 }
 
 /* get / set des commandes */
-function get(k){return {iso:cur.ii,sh:cur.sh,ev:cur.ei,ap:cur.Ni,zoom:focals(lens()).indexOf(cur.f),rear:cur.tT}[k]}
+function get(k){return {iso:cur.ii,sh:cur.sh,ev:cur.ei,ap:cur.Ni,zoom:focals(lens()).indexOf(cur.f),rear:cur.sh===0?cur.tT:-cur.fine}[k]}
 function set(k,v){
   const L=lens(),fl=focals(L);
   if(k==='iso')cur.ii=clamp(v,0,ISO_V.length-1);
-  if(k==='sh')cur.sh=clamp(v,0,SH_V.length-1);
+  if(k==='sh'){cur.sh=clamp(v,0,SH_V.length-1);cur.fine=0}
   if(k==='ev')cur.ei=clamp(v,0,EV_V.length-1);
   if(k==='ap')cur.Ni=clamp(v,apMinIdx(L,cur.f),APS.length-1);
   if(k==='zoom'){cur.f=fl[clamp(v,0,fl.length-1)];cur.Ni=Math.max(cur.Ni,apMinIdx(L,cur.f))}
-  if(k==='rear'){if(cur.sh!==0)return;cur.tT=clamp(v,0,TV.length-1)}
+  if(k==='rear'){if(cur.sh===0)cur.tT=clamp(v,0,TV.length-1);else cur.fine=clamp(-v,-2,2)}
   paint();
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -474,16 +472,16 @@ function paint(){
   const Nm=apMinIdx(L,cur.f);
   STRIPS.ap.min=Nm;
   setStrip('ap',cur.Ni,rec.Ni);setStrip('zoom',fl.indexOf(cur.f),fl.indexOf(rec.f));
-  const t=cur.sh===0?TV[cur.tT].t:SH_V[cur.sh],iso=ISO_V[cur.ii],N=APS[cur.Ni],comp=EV_V[cur.ei];
-  $('#tval').textContent=cur.sh===0?'T · '+TV[cur.tT].l:'';
-  $('#rN').textContent=fN(N);$('#rT').textContent=cur.sh===0?TV[cur.tT].l:fT(t);$('#rI').textContent=iso;$('#rF').textContent=cur.f+' mm';
+  const t=cur.sh===0?TV[cur.tT].t:SH_V[cur.sh]*Math.pow(2,-cur.fine/3),tLab=TV[near(TV,t,x=>x.t)].l,iso=ISO_V[cur.ii],N=APS[cur.Ni],comp=EV_V[cur.ei];
+  $('#tval').textContent=cur.sh===0?'T · '+TV[cur.tT].l:cur.fine?`${cur.fine>0?'+':'−'}${Math.abs(cur.fine)===1?'⅓':'⅔'} → ${tLab}`:'';
+  $('#rN').textContent=fN(N);$('#rT').textContent=tLab;$('#rI').textContent=iso;$('#rF').textContent=cur.f+' mm';
   /* posemètre : >0 = plus clair que la cible */
   const target=lightEV()-comp-rec.nd;
   const dev=target-(log2(N*N/t)-log2(iso/100));
   const c=Math.max(-3.3,Math.min(3.3,dev));$('#needle').style.left=(50+c*15)+'%';
   const ad=Math.abs(dev);
   $('#mtxt').textContent=ad<.2?'Exposition juste':(dev>0?'Trop clair de ':'Trop sombre de ')+fC(ad).slice(1)+' IL';
-  const same=['f','Ni','sh','tT','ii','ei'].every(k=>k==='tT'&&cur.sh!==0?true:cur[k]===rec[k]);
+  const same=['f','Ni','sh','fine','tT','ii','ei'].every(k=>k==='tT'&&cur.sh!==0?true:cur[k]===rec[k]);
   $('#reset').hidden=same;
   const eq=cur.f*1.5,fl2=[];
   if(sc.motion&&t>1.06/sc.motion)fl2.push('Sujet en mouvement : vitesse trop lente');
@@ -493,7 +491,7 @@ function paint(){
   if(rec.nd)fl2.push(`Filtre ND${rec.nd===10?'1000':Math.pow(2,rec.nd)} vissé`);
   if(N>=16)fl2.push('Diffraction au-delà de f/11');
   $('#flags').textContent=fl2.join(' · ');
-  $('#rearDial').style.opacity=cur.sh===0?1:.45;
+
 }
 
 function apply(){
